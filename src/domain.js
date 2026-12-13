@@ -28,6 +28,9 @@ export const DEFAULT_SETTINGS = {
   cardEditorDraftSnapshot: null,
   fontSize: "normal",
   colorTheme: "warm",
+  previewLineLimit: 10,
+  compactLineText: true,
+  compactManager: true,
   darkMode: false,
   minimizeToTray: false,
   launchOnStartup: false,
@@ -199,6 +202,7 @@ function normalizeSettings(settings) {
   const hasPassword = Boolean(merged.lockPasswordHash && merged.lockPasswordSalt);
   const fontSize = ["small", "normal", "large"].includes(merged.fontSize) ? merged.fontSize : "normal";
   const colorTheme = ["warm", "sage", "sky", "rose", "slate"].includes(merged.colorTheme) ? merged.colorTheme : "warm";
+  const previewLineLimit = Number(merged.previewLineLimit);
   return {
     ...merged,
     rememberLastTab: Boolean(merged.rememberLastTab),
@@ -211,6 +215,9 @@ function normalizeSettings(settings) {
     lineClickSelect: Boolean(merged.lineClickSelect),
     fontSize,
     colorTheme,
+    previewLineLimit: Number.isFinite(previewLineLimit) ? Math.min(Math.max(Math.round(previewLineLimit), 3), 30) : 10,
+    compactLineText: merged.compactLineText !== false && merged.compactLineText !== "false",
+    compactManager: merged.compactManager !== false && merged.compactManager !== "false",
     darkMode: Boolean(merged.darkMode),
     minimizeToTray: Boolean(merged.minimizeToTray),
     launchOnStartup: Boolean(merged.launchOnStartup),
@@ -476,6 +483,114 @@ export function sortedItems(items) {
   return [...(items || [])].sort((a, b) => a.order - b.order);
 }
 
+export const LIST_SORT_MODES = ["updatedAt", "createdAt", "title", "favorite"];
+
+export function defaultListSortDirection(mode) {
+  return mode === "title" ? "asc" : "desc";
+}
+
+export function normalizeListSortMode(mode, fallback = "updatedAt") {
+  return LIST_SORT_MODES.includes(mode) ? mode : fallback;
+}
+
+export function normalizeListSortDirection(direction, mode = "updatedAt") {
+  if (direction === "asc" || direction === "desc") return direction;
+  return defaultListSortDirection(mode);
+}
+
+function timestampMs(value) {
+  const time = Date.parse(value || "");
+  return Number.isNaN(time) ? 0 : time;
+}
+
+function cardSortTime(card, mode) {
+  if (mode === "createdAt") return timestampMs(card.createdAt || card.updatedAt);
+  return timestampMs(card.updatedAt || card.createdAt);
+}
+
+export function compareCardsByListSort(a, b, options = {}) {
+  const mode = normalizeListSortMode(options.mode);
+  const direction = normalizeListSortDirection(options.direction, mode);
+  if (mode === "favorite" && a.favorite !== b.favorite) {
+    const favoriteOrder = Number(a.favorite) - Number(b.favorite);
+    return direction === "asc" ? favoriteOrder : -favoriteOrder;
+  }
+  if (mode !== "favorite" && options.pinFavorites !== false && a.favorite !== b.favorite) return a.favorite ? -1 : 1;
+
+  const primary = mode === "title"
+    ? String(a.title || "").localeCompare(String(b.title || ""), "ko")
+    : mode === "favorite" ? 0 : cardSortTime(a, mode) - cardSortTime(b, mode);
+  if (primary) return direction === "asc" ? primary : -primary;
+
+  const recency = cardSortTime(a, "updatedAt") - cardSortTime(b, "updatedAt");
+  if (recency) return -recency;
+  return String(a.title || "").localeCompare(String(b.title || ""), "ko");
+}
+
+function lineGroup(item) {
+  return String(item?.group || "").trim();
+}
+
+function lineSortTime(card, item, mode) {
+  if (mode === "createdAt") return timestampMs(item.createdAt || card.createdAt || item.updatedAt || card.updatedAt);
+  return timestampMs(item.updatedAt || item.createdAt || card.updatedAt || card.createdAt);
+}
+
+function unitSortTime(unit, mode, direction) {
+  const times = unit.items.map((item) => lineSortTime(unit.card, item, mode));
+  return direction === "asc" ? Math.min(...times) : Math.max(...times);
+}
+
+function firstUnitOrder(unit) {
+  return Math.min(...unit.items.map((item) => Number(item.order) || 0));
+}
+
+export function compareLineSortUnits(a, b, options = {}) {
+  const mode = normalizeListSortMode(options.mode, "title");
+  const direction = normalizeListSortDirection(options.direction, mode);
+  if (options.pinFavorites !== false && a.card.favorite !== b.card.favorite) return a.card.favorite ? -1 : 1;
+
+  if (mode === "title") {
+    const title = String(a.card.title || "").localeCompare(String(b.card.title || ""), "ko");
+    if (title) return direction === "asc" ? title : -title;
+    return firstUnitOrder(a) - firstUnitOrder(b);
+  }
+
+  const time = unitSortTime(a, mode, direction) - unitSortTime(b, mode, direction);
+  if (time) return direction === "asc" ? time : -time;
+  const title = String(a.card.title || "").localeCompare(String(b.card.title || ""), "ko");
+  if (title) return title;
+  return firstUnitOrder(a) - firstUnitOrder(b);
+}
+
+export function buildLineSortUnits(cards, options = {}) {
+  const units = [];
+  for (const card of cards || []) {
+    const lines = sortedItems(card.items).filter((item) => item.type !== "divider");
+    const groups = new Map();
+    for (const item of lines) {
+      const group = lineGroup(item);
+      if (!group) continue;
+      if (!groups.has(group)) groups.set(group, []);
+      groups.get(group).push(item);
+    }
+
+    const seenGroups = new Set();
+    for (const item of lines) {
+      const group = lineGroup(item);
+      const groupItems = groups.get(group) || [];
+      if (group && groupItems.length > 1) {
+        if (seenGroups.has(group)) continue;
+        seenGroups.add(group);
+        units.push({ type: "set", card, group, item: groupItems[0], items: groupItems });
+      } else {
+        units.push({ type: "line", card, group: "", item, items: [item] });
+      }
+    }
+  }
+  return units.sort((a, b) => compareLineSortUnits(a, b, options));
+}
+
 export function copyTextForItems(items, includeLabels = false) {
   return sortedItems(items)
     .filter((item) => item.type !== "divider")
@@ -505,6 +620,7 @@ export function searchCards(data, activeTabId, query) {
   const tagQueries = parsed.tags;
   const activeTabs = normalizeActiveTabFilter(activeTabId);
   const tabsById = new Map(data.tabs.map((tab) => [tab.id, tab]));
+  const hasFields = Object.values(parsed.fields).some((terms) => terms.length);
   const scopedCards = data.cards.filter((card) => {
     const inTab = !activeTabs.length || activeTabs.includes(card.tabId);
     if (!inTab) return false;
@@ -512,6 +628,7 @@ export function searchCards(data, activeTabId, query) {
       const cardTags = parseTags(card.tags);
       if (!tagQueries.some((tag) => cardTags.includes(tag))) return false;
     }
+    if (!hasFields) return true;
     const tabName = tabsById.get(card.tabId)?.name || "";
     return matchesFieldFilters(card, parsed.fields, tabName);
   });
@@ -519,18 +636,18 @@ export function searchCards(data, activeTabId, query) {
   if (!q) return scopedCards;
 
   const index = getSearchIndex(data, tabsById);
-  const scopedIds = new Set(scopedCards.map((card) => card.id));
+  const scopedById = new Map(scopedCards.map((card) => [card.id, card]));
   const scored = new Map();
   const resultOptions = {
     prefix: true,
     fuzzy: (term) => term.length >= 5 ? 0.2 : false,
     combineWith: "AND",
     boost: SEARCH_BOOST,
-    filter: (result) => scopedIds.has(result.cardId)
+    filter: (result) => scopedById.has(result.cardId)
   };
 
   for (const result of index.search.search(q, resultOptions)) {
-    const card = index.cardsById.get(result.cardId);
+    const card = scopedById.get(result.cardId);
     if (card) scored.set(card.id, { card, score: result.score });
   }
 
@@ -572,8 +689,7 @@ function getSearchIndex(data, tabsById) {
   search.addAll(docs);
   const entry = {
     signature,
-    search,
-    cardsById: new Map(data.cards.map((card) => [card.id, card]))
+    search
   };
   searchIndexCache.set(data, entry);
   return entry;
@@ -589,7 +705,7 @@ function searchIndexSignature(data) {
       card.title,
       card.description,
       parseTags(card.tags).join(","),
-      sortedItems(card.items).map((item) => `${item.id}:${item.updatedAt}:${item.order}:${item.label}:${item.value}:${item.group || ""}:${item.type}:${item.secret ? 1 : 0}:${item.expiresAt || ""}`).join("~")
+      card.items.map((item) => `${item.id}:${item.updatedAt}:${item.order}:${item.label}:${item.secret ? '' : item.value}:${item.group || ""}:${item.type}:${item.secret ? 1 : 0}:${item.expiresAt || ""}`).join("~")
     ].join(":")).join("|")
   ].join("::");
 }
@@ -600,7 +716,7 @@ function cardSearchDocument(card, tabsById, id) {
   const items = sortedItems(card.items).filter((item) => item.type !== "divider");
   const labels = items.map((item) => item.label).join("\n");
   const groups = items.map((item) => item.group).join("\n");
-  const values = items.map((item) => item.value).join("\n");
+  const values = items.filter((item) => !item.secret).map((item) => item.value).join("\n");
   return {
     id,
     cardId: card.id,
@@ -633,7 +749,7 @@ function matchesFieldFilters(card, fields = {}, tabName = "") {
     && fieldTermsMatch(tabName, fields.tab)
     && fieldTermsMatch(items.map((item) => item.group).join("\n"), fields.groups)
     && fieldTermsMatch(items.map((item) => item.label).join("\n"), fields.labels)
-    && fieldTermsMatch(items.map((item) => item.value).join("\n"), fields.values);
+    && fieldTermsMatch(items.filter((item) => !item.secret).map((item) => item.value).join("\n"), fields.values);
 }
 
 function fieldTermsMatch(value, terms = []) {
@@ -643,18 +759,19 @@ function fieldTermsMatch(value, terms = []) {
 }
 
 function scoreCardTextMatch(card, query, tokens, tabName) {
+  const items = sortedItems(card.items).filter((item) => item.type !== "divider");
   const fields = [
     [card.title, 80],
-    [sortedItems(card.items).map((item) => item.group).join("\n"), 70],
-    [sortedItems(card.items).map((item) => item.label).join("\n"), 60],
+    [items.map((item) => item.group).join("\n"), 70],
+    [items.map((item) => item.label).join("\n"), 60],
     [parseTags(card.tags).join(" "), 50],
     [tabName, 40],
-    [sortedItems(card.items).map((item) => item.value).join("\n"), 30],
+    [items.filter((item) => !item.secret).map((item) => item.value).join("\n"), 30],
     [card.description, 15]
   ];
   let score = 0;
   let anyWholeMatch = false;
-  let allTokensSomewhere = !tokens.length;
+  const missing = new Set(tokens);
 
   for (const [value, weight] of fields) {
     const text = normalizeSearchText(value);
@@ -669,15 +786,15 @@ function scoreCardTextMatch(card, query, tokens, tabName) {
       score += weight * 3;
       anyWholeMatch = true;
     }
-    const tokenHits = tokens.filter((token) => text.includes(token)).length;
+    const tokenHits = tokens.filter((token) => {
+      if (!text.includes(token)) return false;
+      missing.delete(token);
+      return true;
+    }).length;
     if (tokenHits) score += tokenHits * weight;
   }
 
-  if (tokens.length) {
-    const allText = normalizeSearchText(fields.map(([value]) => value).join("\n"));
-    allTokensSomewhere = tokens.every((token) => allText.includes(token));
-  }
-  return anyWholeMatch || allTokensSomewhere ? score : 0;
+  return anyWholeMatch || !missing.size ? score : 0;
 }
 
 function compareCardsByRecency(a, b) {

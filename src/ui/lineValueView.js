@@ -1,12 +1,14 @@
 import { escapeAttr, escapeHtml } from "./utils.js";
+import { webLink } from "../security/webLinks.js";
+import { icon } from "./icons.js";
 
 const TYPE_LABELS = {
-  text: "text",
-  url: "url",
-  command: "cmd",
-  code: "code",
-  image: "img",
-  note: "note"
+  text: "텍스트",
+  url: "링크",
+  command: "명령",
+  code: "코드",
+  image: "이미지",
+  note: "메모"
 };
 
 export function lineTypeLabel(type) {
@@ -21,7 +23,7 @@ export function isImageValue(value) {
 
 function safeImageSrc(value) {
   const text = String(value || "").trim();
-  return isImageValue(text) ? text : "";
+  return /^data:image\/(png|jpe?g|gif|webp|avif);base64,[a-z0-9+/]+=*$/i.test(text) ? text : "";
 }
 
 function compactLine(value) {
@@ -36,6 +38,7 @@ function isLongValue(value) {
 }
 
 function typePill(type) {
+  if (!type || type === "text") return "";
   return `<span class="line-type-pill">${escapeHtml(lineTypeLabel(type))}</span>`;
 }
 
@@ -43,21 +46,22 @@ export function renderLineValueHtml(item, options = {}) {
   const { revealed = true, expandable = false } = options;
   const type = item.type || "text";
   const value = String(item.value || "");
-  if (!revealed) return `<span class="masked-value">********</span>`;
+  if (!revealed) return `<span class="line-type-pill secret-type">${icon("lock")}<span>민감</span></span><span class="masked-value">********</span>`;
 
-  if (type === "image") {
+  const link = type === "url" || type === "image" ? webLink(value) : "";
+  if (type === "image" && !link) {
     const src = safeImageSrc(value);
     return `
       <span class="image-value-view">
         ${typePill(type)}
-        ${src ? `<img src="${escapeAttr(src)}" alt="" loading="lazy" />` : ""}
-        ${src ? `<a class="value-link" href="${escapeAttr(src)}" target="_blank" rel="noreferrer">${escapeHtml(compactLine(value) || "이미지 URL")}</a>` : `<code>${escapeHtml(compactLine(value) || "이미지 URL")}</code>`}
+        ${src ? `<img src="${escapeAttr(src)}" alt="메모에 포함된 이미지" loading="lazy" />` : ""}
+        ${src ? "" : `<code>${escapeHtml(compactLine(value) || "이미지 URL")}</code>`}
       </span>
     `;
   }
 
-  if (type === "url") {
-    return `${typePill(type)}<a class="value-link" href="${escapeAttr(value)}" target="_blank" rel="noreferrer">${escapeHtml(compactLine(value))}</a>`;
+  if (link) {
+    return `${typePill(type)}<a class="value-link" href="${escapeAttr(link)}" target="_blank" rel="noopener noreferrer" title="브라우저에서 열기">${escapeHtml(compactLine(value))}</a>`;
   }
 
   const body = `${typePill(type)}<code>${escapeHtml(compactLine(value))}</code>`;

@@ -1,6 +1,7 @@
 import { ITEM_TYPES } from "../domain.js";
 import { icon } from "./icons.js";
-import { renderLineValueHtml } from "./lineValueView.js";
+import { lineTypeLabel, renderLineValueHtml } from "./lineValueView.js";
+import { cardSetNames, renderSetAssignmentControl } from "./setAssignmentControl.js";
 import { escapeAttr, escapeHtml, formatDateTime } from "./utils.js";
 
 export function renderLineEditorModal(state, tabNameForCard) {
@@ -21,10 +22,11 @@ export function renderLineEditorModal(state, tabNameForCard) {
         <button type="button" data-action="cancel-line-edit">닫기</button>
       </header>
       <div class="line-editor-grid">
-        <label>라벨<input data-line-edit-field="label" value="${escapeAttr(draft.label || "")}" placeholder="라벨" /></label>
-        <label>타입<select data-line-edit-field="type">${ITEM_TYPES.map((type) => `<option value="${type}" ${type === draft.type ? "selected" : ""}>${type}</option>`).join("")}</select></label>
-        <label class="line-editor-group">세트<input data-line-edit-field="group" value="${escapeAttr(draft.group || "")}" placeholder="예: MS Graph 인증" /></label>
+        <label>줄 이름<input data-line-edit-field="label" value="${escapeAttr(draft.label || "")}" placeholder="예: 관리자 계정" /></label>
+        <label>값 형식<select data-line-edit-field="type">${ITEM_TYPES.map((type) => `<option value="${type}" ${type === draft.type ? "selected" : ""}>${lineTypeLabel(type)}</option>`).join("")}</select></label>
+        ${renderSetAssignmentControl({ currentGroup: draft.group, groups: cardSetNames(card), kind: "line-detail" })}
         <label>유효기간<input type="date" data-line-edit-field="expiresAt" value="${escapeAttr(draft.expiresAt || "")}" /></label>
+        <label class="check line-editor-secret" title="목록에서 값을 가려 표시합니다"><input type="checkbox" data-line-edit-field="secret" ${draft.secret ? "checked" : ""} /> 값 가리기</label>
         <label class="line-editor-value">값<textarea data-line-edit-value data-line-edit-field="value" rows="9" placeholder="복사할 값" ${draft.type === "divider" ? "readonly" : ""}>${escapeHtml(draft.value || "")}</textarea></label>
         ${draft.type === "image" ? `<div class="line-editor-preview">${renderLineValueHtml(draft, { revealed: true })}</div>` : ""}
       </div>
@@ -38,7 +40,7 @@ export function renderLineEditorModal(state, tabNameForCard) {
         </dl>
       </details>
       <div class="line-editor-actions sticky-actions">
-        <button type="button" class="danger" data-action="delete-line" data-card="${card.id}" data-id="${item.id}">${icon("trash")} 삭제</button>
+        <button type="button" class="danger" data-action="delete-line" data-card="${escapeAttr(card.id)}" data-id="${escapeAttr(item.id)}">${icon("trash")} 삭제</button>
         <span></span>
         <button type="button" data-action="cancel-line-edit">취소</button>
         <button type="button" class="primary" data-action="save-line-edit">저장</button>

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<title>LineMemo 넓은 창 스크롤 회귀 확인</title>
+<div id="app"></div>
+<script type="module">
+  import "/src/styles.css";
+  import { createEmptyData, makeCard, parseLines } from "/src/domain.js";
+  import { createRenderers } from "/src/ui/renderers.js";
+
+  // Isolated sample data: this page never reads or writes the user's storage.
+  const params = new URLSearchParams(location.search);
+  const data = createEmptyData();
+  data.settings.acknowledgedPlainTextWarning = true;
+  data.settings.fontSize = params.get("font") || "normal";
+  data.settings.darkMode = true;
+  data.cards = Array.from({ length: 24 }, (_, index) => makeCard({
+    title: `레이아웃 확인 ${String(index + 1).padStart(2, "0")}`,
+    tabId: "inbox", tags: ["화면검증"],
+    items: parseLines("주소: https://example.com\n명령: echo layout\n메모: 스크롤 중에도 탭이 표시됩니다")
+  }));
+  const state = {
+    data, activeTabId: "all", query: "", selected: new Set(), revealed: new Set(),
+    expandedCards: new Set(), collapsedCards: new Set(), collapsedSets: {},
+    activePanel: null, editorItems: [], toast: "", lastCopiedKey: "",
+    denseMode: params.get("dense") !== "false", viewMode: "cards", managerPages: {}
+  };
+  const { render } = createRenderers({
+    app: document.querySelector("#app"), state, bindEvents() {},
+    clampManagerPage: () => ({ page: 1, pageCount: 1, start: 0, end: 12 }),
+    renderManagerPager: () => "", selectedItemsForCard: () => []
+  });
+  render();
+</script>
+</html>

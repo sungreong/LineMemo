@@ -2,29 +2,29 @@ import { DEFAULT_SPLIT_PATTERN } from "../domain.js";
 
 export function createEmptyDrafts() {
   return {
-    quick: { title: "", tags: "", text: "", targetCardId: "", baseLabel: "", group: "", expiresAt: "", splitMode: "line", splitPattern: DEFAULT_SPLIT_PATTERN },
-    tableAdd: { cardId: "", lineLabel: "", lineValue: "", lineExpiresAt: "" },
+    quick: { title: "", tags: "", text: "", targetCardId: "", baseLabel: "", group: "", expiresAt: "", secret: false, splitMode: "line", splitPattern: DEFAULT_SPLIT_PATTERN },
+    tableAdd: { cardId: "", lineLabel: "", lineValue: "", lineExpiresAt: "", lineSecret: false },
     quickLines: {}
   };
 }
 
 export function quickLineDraft(state, cardId) {
   if (!state.drafts.quickLines[cardId]) {
-    state.drafts.quickLines[cardId] = { lineLabel: "", lineValue: "", lineExpiresAt: "" };
+    state.drafts.quickLines[cardId] = { lineLabel: "", lineValue: "", lineGroup: "", lineExpiresAt: "", lineSecret: false };
   }
   return state.drafts.quickLines[cardId];
 }
 
 export function clearQuickDraft(state) {
-  state.drafts.quick = { title: "", tags: "", text: "", targetCardId: "", baseLabel: "", group: "", expiresAt: "", splitMode: "line", splitPattern: DEFAULT_SPLIT_PATTERN };
+  state.drafts.quick = { title: "", tags: "", text: "", targetCardId: "", baseLabel: "", group: "", expiresAt: "", secret: false, splitMode: "line", splitPattern: DEFAULT_SPLIT_PATTERN };
 }
 
 export function clearTableAddDraft(state, cardId = "") {
-  state.drafts.tableAdd = { cardId, lineLabel: "", lineValue: "", lineExpiresAt: "" };
+  state.drafts.tableAdd = { cardId, lineLabel: "", lineValue: "", lineExpiresAt: "", lineSecret: false };
 }
 
 export function clearQuickLineDraft(state, cardId) {
-  state.drafts.quickLines[cardId] = { lineLabel: "", lineValue: "", lineExpiresAt: "" };
+  state.drafts.quickLines[cardId] = { lineLabel: "", lineValue: "", lineGroup: "", lineExpiresAt: "", lineSecret: false };
 }
 
 export function syncDraftField(target, state) {

@@ -1,37 +1,75 @@
 .settings-panel {
   align-content: start;
-  gap: 8px;
+  gap: var(--space-3);
+}
+
+.settings-panel > .panel-head {
+  padding-bottom: var(--space-1);
+}
+
+.settings-panel > .panel-head h2,
+.settings-panel > .panel-head p { margin: 0; }
+
+.settings-panel > .panel-head > div {
+  display: grid;
+  gap: var(--space-1);
 }
 
 .settings-tabs {
   display: flex;
-  gap: 2px;
+  gap: var(--space-1);
   min-width: 0;
   overflow-x: auto;
-  padding: 0 0 6px;
+  overscroll-behavior-inline: contain;
+  padding: 0 0 var(--space-2);
   border-bottom: 1px solid color-mix(in oklch, var(--line), transparent 28%);
-  scrollbar-width: none;
+  scrollbar-color: color-mix(in oklch, var(--accent), var(--line) 58%) transparent;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
 }
 
 .settings-tabs::-webkit-scrollbar {
-  display: none;
+  display: block;
+  height: 7px;
+}
+
+.settings-tabs::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.settings-tabs::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklch, var(--accent), var(--line) 58%);
+  background-clip: padding-box;
+}
+
+.settings-tabs::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in oklch, var(--accent), var(--muted) 30%);
+  background-clip: padding-box;
 }
 
 .settings-tabs button {
   flex: 0 0 auto;
   min-width: 0;
-  min-height: 32px;
+  min-height: 34px;
   border-color: transparent;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--muted);
   font-size: var(--font-sm);
   font-weight: 700;
-  padding-inline: 12px;
+  padding-inline: var(--space-3);
+}
+
+.settings-panel button:not(.icon-button),
+.settings-panel .backup-button {
+  min-height: 34px;
 }
 
 .theme-preview-strip {
   display: flex;
-  gap: 7px;
+  gap: var(--space-2);
   align-items: center;
   min-height: 26px;
 }
@@ -40,7 +78,7 @@
   width: 22px;
   height: 22px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   box-shadow: inset 0 0 0 5px var(--surface);
 }
 
@@ -49,57 +87,102 @@
   outline-offset: 2px;
 }
 
-.theme-warm { background: oklch(44% 0.12 42); }
-.theme-sage { background: oklch(43% 0.105 145); }
-.theme-sky { background: oklch(46% 0.12 238); }
-.theme-rose { background: oklch(47% 0.13 22); }
-.theme-slate { background: oklch(42% 0.075 255); }
+.theme-warm { background: var(--swatch-warm); }
+.theme-sage { background: var(--swatch-sage); }
+.theme-sky { background: var(--swatch-sky); }
+.theme-rose { background: var(--swatch-rose); }
+.theme-slate { background: var(--swatch-slate); }
+
+.version-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.version-grid div {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid color-mix(in oklch, var(--line), transparent 16%);
+  border-radius: var(--radius-control);
+  background: color-mix(in oklch, var(--surface), transparent 6%);
+}
+
+.version-grid span {
+  color: var(--muted);
+  font-size: var(--font-xs);
+  font-weight: 800;
+}
+
+.version-grid strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 .settings-tabs button.active {
-  border-color: transparent;
+  border-color: color-mix(in oklch, var(--accent), var(--line) 58%);
   background: color-mix(in oklch, var(--accent), var(--surface) 92%);
-  color: var(--accent);
-  box-shadow: inset 0 -2px 0 color-mix(in oklch, var(--accent), transparent 20%);
+  color: var(--accent-strong);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--accent), transparent 72%);
 }
 
 .settings-tab-body {
   display: grid;
-  gap: 8px;
+  gap: var(--space-3);
 }
 
 .settings-section {
   display: grid;
-  gap: 7px;
-  padding: 10px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface-2);
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
 }
 
 .settings-section h3 {
-  margin: 0;
+  margin: 0 0 var(--space-1);
   color: var(--ink);
   font-size: var(--font-md);
   line-height: 1.25;
   letter-spacing: 0;
 }
 
+.settings-section-head {
+  display: grid;
+  gap: var(--space-1);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid color-mix(in oklch, var(--line), transparent 35%);
+}
+
+.settings-section-head p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--font-xs);
+  line-height: 1.4;
+}
+
 .guide-list,
 .shortcut-grid {
   display: grid;
-  gap: 6px;
+  gap: var(--space-2);
 }
 
 .guide-list div,
 .shortcut-grid div {
   display: grid;
   grid-template-columns: minmax(74px, 0.42fr) minmax(0, 1fr);
-  gap: 8px;
+  gap: var(--space-2);
   align-items: center;
   min-width: 0;
-  padding: 7px 8px;
+  padding: var(--space-2) var(--space-2);
   border: 1px solid color-mix(in oklch, var(--line), transparent 18%);
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   background: color-mix(in oklch, var(--surface), transparent 6%);
   font-size: var(--font-sm);
 }
@@ -128,12 +211,12 @@ kbd {
   align-items: center;
   justify-content: center;
   min-height: 22px;
-  padding: 0 7px;
+  padding: 0 var(--space-2);
   border: 1px solid color-mix(in oklch, var(--ink), var(--line) 70%);
-  border-radius: 5px;
+  border-radius: var(--radius-inset);
   background: color-mix(in oklch, var(--surface-2), var(--ink) 3%);
   color: var(--ink);
-  font-family: "Cascadia Code", "Consolas", monospace;
+  font-family: var(--font-mono);
   font-size: var(--font-xs);
   font-weight: 700;
   white-space: nowrap;
@@ -147,11 +230,129 @@ kbd {
   font-size: var(--font-sm);
 }
 
+.settings-section > label:not(.check):not(.feature-toggle) {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.settings-section .check {
+  width: 100%;
+  min-height: 36px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-control);
+  color: var(--muted);
+  cursor: pointer;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.settings-section .check > span {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.settings-section .check strong {
+  color: var(--ink);
+  font-size: var(--font-sm);
+}
+
+.settings-section .check small {
+  color: var(--muted);
+  font-size: var(--font-xs);
+  line-height: 1.35;
+}
+
+.settings-section .check:hover,
+.settings-panel .feature-toggle:hover {
+  background: color-mix(in oklch, var(--surface), var(--accent) 3%);
+}
+
 .settings-section select,
-.settings-section input,
+.settings-section input:not([type="checkbox"]):not([type="file"]),
 .suffix-input,
 .backup-button {
   min-height: var(--control-height);
+}
+
+.settings-panel input[type="checkbox"] {
+  appearance: none;
+  display: grid;
+  place-content: center;
+  flex: 0 0 auto;
+  width: 24px;
+  min-width: 24px;
+  height: 24px;
+  min-height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid color-mix(in oklch, var(--field-border), var(--ink) 8%);
+  border-radius: var(--radius-inset);
+  background: var(--field-bg);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, var(--ink), transparent 92%),
+    0 1px 0 color-mix(in oklch, var(--surface), transparent 28%);
+  cursor: pointer;
+}
+
+.settings-panel input[type="checkbox"]::before {
+  width: 11px;
+  height: 6px;
+  content: "";
+  border-bottom: 2px solid var(--accent-ink);
+  border-left: 2px solid var(--accent-ink);
+  transform: translateY(-1px) rotate(-45deg) scale(0);
+  transform-origin: center;
+}
+
+.settings-panel input[type="checkbox"]:checked {
+  border-color: color-mix(in oklch, var(--accent), var(--line) 38%);
+  background: var(--accent);
+  box-shadow: inset 0 -1px 0 color-mix(in oklch, var(--ink), transparent 82%);
+}
+
+.settings-panel input[type="checkbox"]:checked::before {
+  transform: translateY(-1px) rotate(-45deg) scale(1);
+}
+
+.settings-panel input[type="checkbox"]:disabled,
+.settings-panel input[type="checkbox"]:disabled + span {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+.settings-panel input[type="checkbox"]:focus-visible,
+.settings-panel select:focus-visible,
+.settings-panel button:focus-visible,
+.settings-panel .backup-button:focus-visible {
+  outline: 2px solid color-mix(in oklch, var(--accent), transparent 20%);
+  outline-offset: 2px;
+}
+
+.settings-panel .feature-toggle-stack {
+  gap: var(--space-2);
+}
+
+.settings-panel .feature-toggle {
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: center;
+  min-height: 54px;
+  padding: var(--space-2) var(--space-3);
+  border-color: color-mix(in oklch, var(--line), transparent 10%);
+  background: color-mix(in oklch, var(--surface), transparent 8%);
+  cursor: pointer;
+}
+
+.settings-panel .feature-toggle input {
+  margin-top: 0;
+}
+
+.settings-panel .feature-toggle strong,
+.settings-panel .feature-toggle small {
+  overflow-wrap: anywhere;
 }
 
 .suffix-input {
@@ -160,7 +361,7 @@ kbd {
   align-items: center;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--radius-inset);
   background: var(--surface);
 }
 
@@ -170,7 +371,7 @@ kbd {
 }
 
 .suffix-input span {
-  padding-inline: 8px;
+  padding-inline: var(--space-2);
   color: var(--muted);
   font-size: var(--font-sm);
 }
@@ -178,11 +379,11 @@ kbd {
 .path-box {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 5px 8px;
+  gap: var(--space-1) var(--space-2);
   align-items: center;
-  padding: 8px;
+  padding: var(--space-2);
   border: 1px dashed color-mix(in oklch, var(--accent), var(--line) 55%);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   color: var(--muted);
   font-size: var(--font-sm);
   overflow-wrap: anywhere;
@@ -203,29 +404,38 @@ kbd {
 .backup-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  gap: var(--space-2);
 }
 
 .backup-button {
   display: inline-flex;
-  gap: 6px;
+  gap: var(--space-2);
   align-items: center;
   justify-content: center;
   width: 100%;
-  min-height: 32px;
-  padding: 0 10px;
+  min-height: 34px;
+  padding: 0 var(--space-3);
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--radius-inset);
   background: var(--surface);
   color: var(--ink);
   font-weight: 600;
   line-height: 1;
   cursor: pointer;
+  white-space: nowrap;
 }
 
-.backup-button:hover {
+.backup-button .icon {
+  flex: 0 0 auto;
+}
+
+.backup-button:hover:not(:disabled) {
   border-color: color-mix(in oklch, var(--accent), var(--line) 45%);
   color: var(--accent);
+}
+
+.backup-button:disabled {
+  cursor: not-allowed;
 }
 
 .file-button input {
@@ -233,34 +443,34 @@ kbd {
 }
 
 .import-sample-section {
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .sample-copy-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  gap: var(--space-2);
 }
 
 .import-column-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  gap: var(--space-2);
 }
 
 .import-column-row {
   display: grid;
-  gap: 4px;
+  gap: var(--space-1);
   min-width: 0;
-  padding: 7px;
+  padding: var(--space-2);
   border: 1px solid color-mix(in oklch, var(--line), transparent 20%);
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   background: color-mix(in oklch, var(--surface), transparent 5%);
 }
 
 .import-column-row code {
   color: var(--accent);
-  font-family: "Cascadia Code", "Consolas", monospace;
+  font-family: var(--font-mono);
   font-size: var(--font-xs);
   font-weight: 800;
 }
@@ -275,7 +485,7 @@ kbd {
 
 .json-sample-preview {
   display: grid;
-  gap: 6px;
+  gap: var(--space-2);
 }
 
 .json-sample-preview summary {
@@ -288,10 +498,10 @@ kbd {
 .json-sample-preview pre {
   max-height: 170px;
   margin: 0;
-  padding: 9px;
+  padding: var(--space-2);
   overflow: auto;
   border: 1px solid color-mix(in oklch, var(--line), transparent 15%);
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--ink);
   font-size: var(--font-xs);
@@ -320,7 +530,7 @@ kbd {
   }
 
   .shortcut-grid div {
-    gap: 5px;
+    gap: var(--space-1);
   }
 
   kbd {

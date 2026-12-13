@@ -1,6 +1,7 @@
 import { DEFAULT_SPLIT_PATTERN, normalizeSearchText, sortedItems } from "../domain.js";
 import { defaultTabId } from "../state/tabs.js";
 import { icon } from "./icons.js";
+import { quickTargetSets, renderQuickTargetPicker } from "./quickTargetPicker.js";
 import { renderQuickPastePreview } from "./quickPastePreview.js";
 import { renderPatternInsertButton, renderSplitPatternTools } from "./splitPatternControls.js";
 import { escapeAttr, escapeHtml } from "./utils.js";
@@ -35,7 +36,7 @@ function countLabel(stats) {
 }
 
 export function renderCardTargetOptions(state, options = {}) {
-  const { selectedId = "", excludeCardId = "", includeNew = false, newLabel = "새 카드로 저장 (기본)", query = "" } = options;
+  const { selectedId = "", excludeCardId = "", includeNew = false, newLabel = "새 카드로 저장", showNewStats = true, query = "" } = options;
   const needle = normalizeSearchText(query);
   const groups = realTabs(state)
     .map((tab) => ({
@@ -47,10 +48,10 @@ export function renderCardTargetOptions(state, options = {}) {
     }))
     .filter((group) => group.cards.length);
   const defaultStats = tabStats(state, defaultTabId(state), excludeCardId);
-  const newOption = includeNew ? `<option value="" ${selectedId ? "" : "selected"}>${escapeHtml(`${newLabel} · 현재 탭 ${countLabel(defaultStats)}`)}</option>` : "";
+  const newOption = includeNew ? `<option value="" ${selectedId ? "" : "selected"}>${escapeHtml(showNewStats ? `${newLabel} · 현재 탭 ${countLabel(defaultStats)}` : newLabel)}</option>` : "";
   const cardOptions = groups.map(({ tab, cards }) => `
     <optgroup label="${escapeAttr(`${tab.name} 탭 · ${countLabel({ cards: cards.length, lines: cards.reduce((sum, card) => sum + cardLineCount(card), 0) })}`)}">
-      ${cards.map((card) => `<option value="${card.id}" ${card.id === selectedId ? "selected" : ""}>${escapeHtml(`${card.title} · ${cardLineCount(card)}줄`)}</option>`).join("")}
+      ${cards.map((card) => `<option value="${escapeAttr(card.id)}" ${card.id === selectedId ? "selected" : ""}>${escapeHtml(`${card.title} · ${cardLineCount(card)}줄`)}</option>`).join("")}
     </optgroup>
   `).join("");
   return newOption + cardOptions;
@@ -70,13 +71,24 @@ function moveLineTitle(item) {
 }
 
 export function renderQuickPastePanel(state, renderTagPreview) {
+  if (state.quickTargetPickerOpen) return renderQuickTargetPicker(state);
   const draft = state.drafts?.quick || {};
   const splitMode = draft.splitMode === "pattern" ? "pattern" : "line";
   const splitPattern = draft.splitPattern || DEFAULT_SPLIT_PATTERN;
   const target = state.data.cards.find((card) => card.id === draft.targetCardId);
   const targetTab = target ? tabName(state, target.tabId) : tabName(state, defaultTabId(state));
   const destination = target ? cardPath(state, target) : `${targetTab} 탭 · 새 카드`;
-  const defaultStats = tabStats(state, defaultTabId(state));
+  const targetGroup = target ? String(draft.group || "").trim() : "";
+  const targetSet = targetGroup ? quickTargetSets(target).find((group) => group.name === targetGroup) : null;
+  const targetName = target ? `${target.title}${targetGroup ? ` › ${targetGroup}` : ""}` : `${targetTab}에 새 카드로 저장`;
+  const targetMeta = target
+    ? `${targetTab} 탭 · ${targetGroup ? `${targetSet?.count || 0}줄${targetSet ? "" : " · 새 세트"}` : `${cardLineCount(target)}줄 · 카드 바로 아래`}`
+    : "기본 저장 위치";
+  const targetHelp = target
+    ? targetGroup
+      ? `${destination} › ${targetGroup} 세트에 저장 · 현재 ${targetSet?.count || 0}줄`
+      : `${destination} 바로 아래에 저장 · 세트로 묶지 않음`
+    : `${targetTab} 탭에 새 카드를 만듭니다.`;
   const splitNote = splitMode === "pattern"
     ? `분리 기준(${splitPattern})으로 항목을 나눕니다.`
     : "빈 줄을 제외하고 한 줄씩 저장합니다.";
@@ -91,47 +103,55 @@ export function renderQuickPastePanel(state, renderTagPreview) {
           <h2>빠른 입력</h2>
           <button type="button" data-action="open-panel" data-panel="quick">닫기</button>
         </header>
-        <section class="quick-destination" aria-label="저장 위치">
-          <span>저장 위치</span>
-          <strong>${escapeHtml(destination)}</strong>
-          <small>${target ? `현재 ${cardLineCount(target)}줄 있음 · 붙여넣은 줄이 선택한 카드 맨 아래에 추가됩니다.` : `${targetTab} 탭 현재 ${countLabel(defaultStats)} · 카드를 선택하지 않으면 새 카드로 저장됩니다.`}</small>
-        </section>
-        <label class="quick-target-field">카드 선택
-          <select name="targetCardId" data-draft="quick" data-draft-field="targetCardId" data-draft-render="true">
-            ${renderCardTargetOptions(state, { selectedId: target?.id || "", includeNew: true })}
-          </select>
-        </label>
-        <div class="quick-options-stack ${splitMode === "pattern" ? "has-pattern" : "line-mode"}">
-          <div class="quick-options-row">
-            <label class="option-field">분할 방식
-              <select name="quickSplitMode" data-draft="quick" data-draft-field="splitMode" data-draft-render="true">
-                <option value="line" ${splitMode === "line" ? "selected" : ""}>줄마다 나누기</option>
-                <option value="pattern" ${splitMode === "pattern" ? "selected" : ""}>패턴으로 나누기</option>
-              </select>
-            </label>
-            <label class="option-field">대표 이름
-              <input name="quickBaseLabel" data-draft="quick" data-draft-field="baseLabel" value="${escapeAttr(draft.baseLabel || "")}" placeholder="A, 서버, 계정" />
-            </label>
-            <label class="option-field">세트 이름
-              <input name="quickGroup" data-draft="quick" data-draft-field="group" value="${escapeAttr(draft.group || "")}" placeholder="예: 로그인 묶음" />
-            </label>
-            <label class="option-field">유효기간
-              <input type="date" name="quickExpiresAt" data-draft="quick" data-draft-field="expiresAt" value="${escapeAttr(draft.expiresAt || "")}" />
-            </label>
-          </div>
-          ${patternTools}
+        <div class="quick-target-field"><span>저장 위치</span>
+          <input type="hidden" name="targetCardId" value="${escapeAttr(target?.id || "")}" />
+          ${target ? `<input type="hidden" name="quickGroup" value="${escapeAttr(targetGroup)}" />` : ""}
+          <button type="button" class="quick-target-trigger" data-action="open-quick-target-picker" aria-haspopup="dialog">
+            <span class="quick-target-trigger-icon">${icon(targetGroup ? "copyStack" : target ? "cards" : "cardPlus")}</span>
+            <span><strong>${escapeHtml(targetName)}</strong><small>${escapeHtml(targetMeta)}</small></span>
+            ${icon("chevronRight")}
+          </button>
+          <small>${escapeHtml(targetHelp)}</small>
         </div>
-        <p class="quick-parse-note">${escapeHtml(splitNote)}</p>
-        ${target ? "" : `
-          <div class="quick-card-meta-row">
-            <label>제목<input name="quickTitle" data-draft="quick" data-draft-field="title" value="${escapeAttr(draft.title || "")}" placeholder="비워두면 첫 줄로 제목 생성" /></label>
-            <label>태그<input name="quickTags" data-tag-input data-draft="quick" data-draft-field="tags" value="${escapeAttr(draft.tags || "")}" placeholder="apikey, 비밀번호, prod" /></label>
-          </div>
-          <div class="tag-preview" data-tag-preview>${renderTagPreview(draft.tags || "")}</div>
-        `}
-        <div class="field-shell"><div class="field-label-row"><label for="quick-text">내용</label>${insertButton}</div><textarea id="quick-text" name="quickText" data-draft="quick" data-draft-field="text" rows="9" placeholder="${splitMode === "pattern" ? `여러 줄 블록을 붙여넣으세요&#10;${escapeAttr(splitPattern)}&#10;다음 블록` : "여러 줄을 붙여넣으세요&#10;비밀번호 = 예시값&#10;--- 한 줄은 카드 안 구분선입니다"}" required>${escapeHtml(draft.text || "")}</textarea></div>
+        <div class="field-shell quick-value-field"><div class="field-label-row"><label for="quick-text">저장할 값</label>${insertButton}</div><textarea id="quick-text" name="quickText" data-draft="quick" data-draft-field="text" rows="9" placeholder="여러 줄을 그대로 붙여넣으세요&#10;비밀번호 = 예시값&#10;--- 한 줄은 카드 안 구분선입니다" required>${escapeHtml(draft.text || "")}</textarea></div>
         ${renderQuickPastePreview(draft)}
-        <div class="sticky-actions"><button class="primary" type="submit">${target ? "줄 추가" : "카드 만들기"}</button></div>
+        <details class="editor-details capture-options-details quick-capture-options" ${splitMode === "pattern" ? "open" : ""}>
+          <summary><span>정리 옵션</span><small>${target ? "값 가리기 · 분할 · 줄 이름 · 유효기간" : "값 가리기 · 카드 이름 · 태그 · 세트 · 분할 · 유효기간"}</small></summary>
+          ${target ? "" : `
+            <div class="quick-card-meta-row">
+              <label><span class="field-caption">카드 이름 <small class="optional-label">선택</small></span><input name="quickTitle" data-draft="quick" data-draft-field="title" value="${escapeAttr(draft.title || "")}" placeholder="비워두면 첫 줄로 자동 생성" /></label>
+              <label><span class="field-caption">태그 <small class="optional-label">선택</small></span><input name="quickTags" data-tag-input data-draft="quick" data-draft-field="tags" value="${escapeAttr(draft.tags || "")}" placeholder="예: apikey, 운영, 개인" /></label>
+            </div>
+            <div class="tag-preview" data-tag-preview>${renderTagPreview(draft.tags || "")}</div>
+          `}
+          <div class="quick-options-stack ${splitMode === "pattern" ? "has-pattern" : "line-mode"}">
+            <div class="quick-options-row">
+              <label class="secret-toggle quick-secret-option" title="저장하는 모든 줄을 목록에서 가려 표시합니다">
+                <input type="checkbox" name="quickSecret" data-draft="quick" data-draft-field="secret" ${draft.secret ? "checked" : ""} />
+                <span class="secret-toggle-visual" aria-hidden="true"></span>
+                <span><strong>값 가리기</strong><small>이번에 저장하는 모든 줄의 내용을 숨깁니다</small></span>
+              </label>
+              <label class="option-field">분할 방식
+                <select name="quickSplitMode" data-draft="quick" data-draft-field="splitMode" data-draft-render="true">
+                  <option value="line" ${splitMode === "line" ? "selected" : ""}>줄마다 저장</option>
+                  <option value="pattern" ${splitMode === "pattern" ? "selected" : ""}>구분 패턴으로 저장</option>
+                </select>
+              </label>
+              <label class="option-field"><span class="field-caption">줄 이름 <small class="optional-label">선택</small></span>
+                <input name="quickBaseLabel" data-draft="quick" data-draft-field="baseLabel" value="${escapeAttr(draft.baseLabel || "")}" placeholder="예: 서버, 계정" />
+              </label>
+              ${target ? "" : `<label class="option-field"><span class="field-caption">세트 이름 <small class="optional-label">선택</small></span>
+                <input name="quickGroup" data-draft="quick" data-draft-field="group" value="${escapeAttr(draft.group || "")}" placeholder="예: 운영 로그인" />
+              </label>`}
+              <label class="option-field"><span class="field-caption">유효기간 <small class="optional-label">선택</small></span>
+                <input type="date" name="quickExpiresAt" data-draft="quick" data-draft-field="expiresAt" value="${escapeAttr(draft.expiresAt || "")}" />
+              </label>
+            </div>
+            ${patternTools}
+          </div>
+          <p class="quick-parse-note">${escapeHtml(splitNote)}</p>
+        </details>
+        <div class="sticky-actions"><button class="primary" type="submit">${targetGroup ? `${escapeHtml(targetGroup)}에 저장` : target ? "카드에 저장" : "새 카드 저장"}</button></div>
       </form>
     </aside>
   `;
@@ -234,7 +254,7 @@ export function renderSelectionMovePanel(state) {
         <div class="selection-move-grid">
           <label>이동할 탭
             <select data-selection-move-tab>
-              ${tabs.map((tab) => `<option value="${tab.id}" ${tab.id === selectedTabId ? "selected" : ""}>${escapeHtml(tab.name)}</option>`).join("")}
+              ${tabs.map((tab) => `<option value="${escapeAttr(tab.id)}" ${tab.id === selectedTabId ? "selected" : ""}>${escapeHtml(tab.name)}</option>`).join("")}
             </select>
           </label>
           <label>새 카드 제목

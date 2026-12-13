@@ -24,6 +24,7 @@ export function bindKeyboardShortcuts(deps) {
     cancelLineEdit,
     cancelLineMove = () => {},
     cancelSelectionMove = () => {},
+    cancelSetAssignment = () => {},
     closeEditor,
     saveCellEdit,
     saveLineEdit,
@@ -37,7 +38,13 @@ export function bindKeyboardShortcuts(deps) {
     const key = event.key.toLowerCase();
     const typing = isTextEntryTarget(event.target);
 
-    if (state.lock.locked) return;
+    if (state.lock.locked || event.isComposing) return;
+    if (event.key === "Escape" && (state.deleteConfirm || state.duplicateConflict || state.duplicateLocationPreview)) {
+      const action = state.deleteConfirm ? "delete-confirm-cancel" : state.duplicateConflict ? "duplicate-cancel" : "close-duplicate-location";
+      event.preventDefault();
+      document.querySelector(`[data-action="${action}"]`)?.click();
+      return;
+    }
     if (event.ctrlKey && event.shiftKey && key === "l") {
       event.preventDefault();
       lockApp();
@@ -79,8 +86,9 @@ export function bindKeyboardShortcuts(deps) {
       else if (state.editingLineKey) saveLineEdit();
       else if (state.editingCardId) document.querySelector("#card-form")?.requestSubmit?.();
       else {
-        scheduleSave();
-        notify("저장됨");
+        Promise.resolve(scheduleSave({ immediate: true })).then((ok) => {
+          if (ok !== false) notify("저장됨");
+        });
       }
       return;
     }
@@ -94,6 +102,7 @@ export function bindKeyboardShortcuts(deps) {
       else if (hadEditor) closeEditor();
       else if (state.activePanel === "line-move") cancelLineMove();
       else if (state.activePanel === "selection-move") cancelSelectionMove();
+      else if (state.activePanel === "set-assignment") cancelSetAssignment();
       else if (hadPanel) openPanel(state.activePanel);
       if (hadCell || hadLine || hadEditor || hadPanel) {
         event.preventDefault();

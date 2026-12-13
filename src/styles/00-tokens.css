@@ -1,7 +1,7 @@
 :root {
   font-family: "Segoe UI Variable", "Segoe UI", sans-serif;
-  color: oklch(22% 0.025 78);
-  background: oklch(94% 0.012 82);
+  color: var(--ink);
+  background: var(--bg);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   --bg: oklch(94% 0.012 82);
@@ -20,11 +20,43 @@
   --danger: oklch(50% 0.16 28);
   --warning: oklch(92% 0.055 72);
   --shadow: 0 14px 36px oklch(36% 0.03 78 / 0.08);
+  --active-bg: oklch(27% 0.035 78);
+  --active-ink: oklch(98% 0.008 82);
   --font-xs: 11px;
   --font-sm: 12px;
   --font-md: 13px;
   --font-lg: 15px;
-  --control-height: 32px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --space-9: 36px;
+  --font-mono: "Cascadia Code", "Consolas", monospace;
+  --control-height: 36px;
+  --control-height-compact: 32px;
+  --control-height-small: 28px;
+  --radius-surface: 12px;
+  --radius-control: 8px;
+  --radius-inset: max(0px, calc(var(--radius-surface) - var(--space-2)));
+  --radius-segment: max(0px, calc(var(--radius-control) - var(--space-1)));
+  --radius-pill: 999px;
+  --warning-border: oklch(76% 0.08 68);
+  --warning-ink: oklch(34% 0.065 58);
+  --overlay: oklch(12% 0.015 78 / 0.52);
+  --shadow-popover: 0 18px 42px oklch(10% 0.018 78 / 0.28);
+  --shadow-dialog: 0 22px 70px oklch(15% 0.02 78 / 0.22);
+  --feedback-bg: oklch(27% 0.035 78);
+  --feedback-ink: oklch(98% 0.008 82);
+  --swatch-warm: oklch(44% 0.12 42);
+  --swatch-sage: oklch(43% 0.105 145);
+  --swatch-sky: oklch(46% 0.12 238);
+  --swatch-rose: oklch(47% 0.13 22);
+  --swatch-slate: oklch(42% 0.075 255);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 :root[data-font-size="small"] {
@@ -32,7 +64,9 @@
   --font-sm: 11px;
   --font-md: 12px;
   --font-lg: 14px;
-  --control-height: 30px;
+  --control-height: 32px;
+  --control-height-compact: 28px;
+  --control-height-small: 24px;
 }
 
 :root[data-font-size="large"] {
@@ -40,7 +74,9 @@
   --font-sm: 13px;
   --font-md: 15px;
   --font-lg: 17px;
-  --control-height: 36px;
+  --control-height: 40px;
+  --control-height-compact: 36px;
+  --control-height-small: 32px;
 }
 
 :root[data-color-theme="sage"] {
@@ -84,49 +120,57 @@
 }
 
 :root[data-theme="dark"] {
-  color: oklch(92% 0.01 82);
+  color-scheme: dark;
   background: var(--bg);
   --bg: oklch(20% 0.018 78);
   --surface: oklch(26% 0.018 78);
   --surface-2: oklch(31% 0.018 78);
-  --ink: oklch(93% 0.01 82);
-  --muted: oklch(70% 0.018 82);
-  --line: oklch(42% 0.018 78);
+  --ink: oklch(89% 0.008 82);
+  --muted: oklch(66% 0.014 82);
+  --line: oklch(39% 0.016 78);
   --field-bg: oklch(18% 0.016 78);
   --field-bg-focus: oklch(22% 0.018 78);
   --field-border: color-mix(in oklch, var(--line), var(--ink) 12%);
   --placeholder: color-mix(in oklch, var(--muted), var(--bg) 28%);
-  --accent-strong: color-mix(in oklch, var(--accent), var(--ink) 30%);
-  --accent-ink: oklch(98% 0.006 82);
+  --accent-strong: color-mix(in oklch, var(--accent), var(--ink) 18%);
+  --accent-ink: oklch(96% 0.006 82);
   --danger: oklch(73% 0.135 28);
   --warning: oklch(32% 0.055 72);
+  --warning-border: oklch(54% 0.08 68);
+  --warning-ink: oklch(89% 0.055 72);
   --shadow: 0 16px 44px oklch(6% 0.012 78 / 0.42);
+  --active-bg: oklch(28% 0.028 78);
+  --active-ink: oklch(90% 0.008 82);
 }
 
 :root[data-theme="dark"][data-color-theme="sage"] {
+  --accent-ink: var(--bg);
   --bg: oklch(19% 0.022 145);
   --surface: oklch(25% 0.024 145);
   --surface-2: oklch(30% 0.024 145);
-  --accent: oklch(66% 0.11 145);
+  --accent: oklch(61% 0.085 145);
 }
 
 :root[data-theme="dark"][data-color-theme="sky"] {
+  --accent-ink: var(--bg);
   --bg: oklch(19% 0.022 238);
   --surface: oklch(25% 0.023 238);
   --surface-2: oklch(30% 0.023 238);
-  --accent: oklch(67% 0.115 238);
+  --accent: oklch(61% 0.09 238);
 }
 
 :root[data-theme="dark"][data-color-theme="rose"] {
+  --accent-ink: var(--bg);
   --bg: oklch(19% 0.022 24);
   --surface: oklch(25% 0.024 24);
   --surface-2: oklch(30% 0.024 24);
-  --accent: oklch(67% 0.12 24);
+  --accent: oklch(61% 0.095 24);
 }
 
 :root[data-theme="dark"][data-color-theme="slate"] {
+  --accent-ink: var(--bg);
   --bg: oklch(18% 0.014 255);
   --surface: oklch(24% 0.016 255);
   --surface-2: oklch(29% 0.016 255);
-  --accent: oklch(67% 0.075 255);
+  --accent: oklch(61% 0.06 255);
 }

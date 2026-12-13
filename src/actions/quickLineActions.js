@@ -22,7 +22,8 @@ export function createQuickLineActions(ctx) {
     const label = rawLabel || parsed.label;
     const value = rawLabel || !parsed.label ? rawValue : parsed.value;
     const maxOrder = sortedItems(card.items).at(-1)?.order || 0;
-    const item = stampLine({ id: uid("line"), label, value, type: inferType(value), secret: false, expiresAt: normalizeDateOnly(form.elements.lineExpiresAt?.value), order: maxOrder + 1 });
+    const group = String(form.elements.lineGroup?.value || "").trim();
+    const item = stampLine({ id: uid("line"), label, value, group, type: inferType(value), secret: Boolean(form.elements.lineSecret?.checked), expiresAt: normalizeDateOnly(form.elements.lineExpiresAt?.value), order: maxOrder + 1 });
     const pending = { type: "quick-line", cardId, item, draftKind: isTableAdd ? "table" : "quickLine", draftCardId: cardId };
     if (resolveDuplicatesBeforeAdd([item], pending)) return;
     card.items.push(item);
@@ -32,8 +33,9 @@ export function createQuickLineActions(ctx) {
     if (isTableAdd) clearTableAddDraft(state, cardId);
     else clearQuickLineDraft(state, cardId);
     scheduleSave();
-    notify("줄 추가됨");
+    notify(group ? `${group}에 새 줄을 저장했습니다` : "카드에 새 줄을 저장했습니다");
     queueMicrotask(() => {
+      if (typeof document === "undefined") return;
       const selector = isTableAdd ? "[data-table-quick-add] [name='lineValue']" : `[data-card="${cardId}"] [name='lineValue']`;
       document.querySelector(selector)?.focus();
     });

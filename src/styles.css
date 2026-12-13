@@ -8,6 +8,15 @@
 @import "./styles/02-card-rows.css";
 @import "./styles/03-modal-table.css";
 @import "./styles/04-forms-managers.css";
+@import "./styles/features/manager-panels.css";
 @import "./styles/features/settings-backup.css";
+@import "./styles/features/backup-transfer.css";
 @import "./styles/features/app-lock.css";
+@import "./styles/features/duplicate-analysis.css";
+@import "./styles/features/capture-forms.css";
+@import "./styles/features/quick-target-picker.css";
+@import "./styles/features/quick-line-form.css";
+@import "./styles/features/card-index.css";
+@import "./styles/features/card-editor.css";
+@import "./styles/features/set-assignment.css";
 @import "./styles/05-responsive-dense.css";

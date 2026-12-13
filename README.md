@@ -5,6 +5,8 @@
 
 LineMemo Lite is a tiny Windows-first local copy launcher. It is designed for quickly saving repeated values, filtering by tab or tag, and copying a line without opening a heavy note app.
 
+[Download for Windows x64](https://github.com/sungreong/LineMemo/releases/latest) · [한국어 설치 안내](SETUP.md)
+
 ![LineMemo Lite overview](assets/linememo-lite-overview.png)
 
 ## Status
@@ -15,7 +17,7 @@ LineMemo Lite is a personal, Windows-first desktop app built with Tauri, vanilla
 
 - Card, dense, and table views for different copy workflows
 - Multi-tab filtering: use `All` for every card or combine several tabs at once
-- Fast full-text search across card titles, descriptions, tab names, tags, labels, and values
+- Fast full-text search across card titles, descriptions, tab names, tags, labels, and non-sensitive values
 - Korean-friendly search normalization, including composed/decomposed Hangul and IME composition handling
 - Tag search with `#tag`, multiple tag OR filters such as `#api #server`, and clickable tag chips
 - Tag suggestions in the card editor based on the selected tab and similar saved cards
@@ -34,13 +36,14 @@ LineMemo Lite is a personal, Windows-first desktop app built with Tauri, vanilla
 - Optional save confirmation for changed card and line edits
 - App screen lock with PBKDF2-hashed password, manual lock, and inactivity relock
 - Duplicate value warning before adding the same value again, with a jump-to-existing option
-- JSON backup export/import, CSV/TSV add import, import samples, and data path copy from settings
+- Password-encrypted full-data or selected-card backups with a Windows save-location dialog and post-save file link
+- Import comparison for JSON, CSV, and TSV with new, identical, and conflicting cards separated before applying
 - Configurable data file location from Settings > Data
 - Local-only storage with no cloud sync or telemetry
 
 ## Security Note
 
-LineMemo Lite stores data as plain JSON on your PC. The app lock hides the interface, but data is not encrypted on disk. Do not store highly sensitive production credentials unless you accept that local plaintext risk.
+The installed Windows app encrypts sensitive line values and the entire card editor draft with the current Windows account. Ordinary lines and metadata remain readable JSON. Browser previews store data in plain text, so use sample data only. Remote images appear as links and load only when opened. The app lock protects the interface, while portable backup files encrypt every selected card with the backup password. Do not store highly sensitive production credentials unless this local security model fits your needs.
 
 Default data path:
 
@@ -71,18 +74,21 @@ Build artifacts are created by Tauri:
 
 ```text
 src-tauri\target\release\linememo-lite.exe
-src-tauri\target\release\bundle\nsis\LineMemo Lite_0.1.0_x64-setup.exe
-src-tauri\target\release\bundle\msi\LineMemo Lite_0.1.0_x64_en-US.msi
+src-tauri\target\release\bundle\nsis\LineMemo Lite_0.2.7_x64-setup.exe
+src-tauri\target\release\bundle\msi\LineMemo Lite_0.2.7_x64_en-US.msi
 ```
 
 The generated installers and release binaries are intentionally not committed to git. Publish them through GitHub Releases when needed.
 
 ## Data Import Format
 
-Settings > Data supports two import paths:
+Settings > Data supports these transfer paths:
 
-- JSON backup files replace the current data after the app asks for confirmation.
-- CSV/TSV files add new cards to the current list. For Excel, save the sheet as `CSV UTF-8` first.
+- Encrypted JSON backups can contain all cards, tabs, and display preferences or only selected cards and their required tabs. They require their backup password on import.
+- Importing display and tab preferences is optional. Device security settings stay local. New portable backups exclude lock credentials and unfinished drafts. New lock and backup passwords require at least eight characters. Existing passwords still work.
+- Older plain JSON backups are still accepted when available.
+- CSV/TSV files are parsed as cards. For Excel, save the sheet as `CSV UTF-8` first.
+- Every import is compared with current data first. Exact duplicates are skipped, while same-ID or same-tab-and-title conflicts let you keep the current card, use the backup card, or keep both.
 
 CSV/TSV headers:
 

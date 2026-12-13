@@ -16,11 +16,17 @@ export function createLockActions({ state, scheduleSave, notify, render, clearSe
   function armInactivityTimer() {
     clearTimeout(inactivityTimer);
     if (!configured() || state.lock.locked) return;
-    inactivityTimer = setTimeout(() => lockApp("timeout"), lockTimeoutMs(state.data.settings));
+    const remaining = lockTimeoutMs(state.data.settings) - (Date.now() - state.lock.lastActivityAt);
+    if (remaining <= 0) lockApp("timeout");
+    else inactivityTimer = setTimeout(() => lockApp("timeout"), remaining);
   }
 
   function touchActivity() {
     if (!configured() || state.lock.locked) return;
+    if (Date.now() - state.lock.lastActivityAt >= lockTimeoutMs(state.data.settings)) {
+      lockApp("timeout");
+      return;
+    }
     state.lock.lastActivityAt = Date.now();
     armInactivityTimer();
   }
@@ -34,12 +40,17 @@ export function createLockActions({ state, scheduleSave, notify, render, clearSe
 
   function lockApp(reason = "manual") {
     if (!configured()) {
-      notify("설정에서 비밀번호를 먼저 설정하세요");
+      clearSecrets();
+      notify("보안 탭에서 잠금 비밀번호를 설정하세요");
       openSettings?.();
       return false;
     }
     clearTimeout(inactivityTimer);
     clearSecrets();
+    state.toast = "";
+    state.backupImportDraft = null;
+    state.backupExportDraft = null;
+    if (["backup-import", "backup-export"].includes(state.activePanel)) state.activePanel = "settings";
     state.lock.locked = true;
     state.lock.reason = reason;
     state.lock.unlockError = "";
@@ -48,7 +59,19 @@ export function createLockActions({ state, scheduleSave, notify, render, clearSe
   }
 
   async function unlockApp(password) {
-    if (await verifyPassword(password, state.data.settings)) {
+    if (!state.lock.locked || state.lock.verifying) return false;
+    state.lock.verifying = true;
+    let valid;
+    try {
+      valid = await verifyPassword(password, state.data.settings);
+    } catch {
+      state.lock.unlockError = "잠금 정보를 확인할 수 없습니다. 저장 파일을 확인하세요.";
+      render();
+      return false;
+    } finally {
+      state.lock.verifying = false;
+    }
+    if (valid) {
       state.lock.locked = false;
       state.lock.unlockError = "";
       state.lock.reason = "";
@@ -63,16 +86,23 @@ export function createLockActions({ state, scheduleSave, notify, render, clearSe
   }
 
   async function setPassword(password, confirm) {
+    if (configured() || state.lock.locked) return false;
+    return replacePassword(password, confirm);
+  }
+
+  async function replacePassword(password, confirm) {
     if (password !== confirm) {
       notify("새 비밀번호가 서로 다릅니다");
       return false;
     }
-    Object.assign(state.data.settings, await createPasswordRecord(password));
+    const record = await createPasswordRecord(password);
+    if (state.lock.locked) return false;
+    Object.assign(state.data.settings, record);
+    state.lock.lastActivityAt = Date.now();
     state.data.settings.lockTimeoutMinutes = Number(state.data.settings.lockTimeoutMinutes || 60);
-    scheduleSave();
-    notify("앱 잠금이 켜졌습니다");
-    render();
     armInactivityTimer();
+    if (await scheduleSave({ immediate: true }) === false) return false;
+    notify("앱 잠금이 켜졌습니다");
     return true;
   }
 
@@ -81,7 +111,7 @@ export function createLockActions({ state, scheduleSave, notify, render, clearSe
       notify("현재 비밀번호가 맞지 않습니다");
       return false;
     }
-    return setPassword(nextPassword, confirm);
+    return replacePassword(nextPassword, confirm);
   }
 
   async function removePassword(currentPassword) {
@@ -89,11 +119,17 @@ export function createLockActions({ state, scheduleSave, notify, render, clearSe
       notify("현재 비밀번호가 맞지 않습니다");
       return false;
     }
-    Object.assign(state.data.settings, clearPasswordRecord(state.data.settings));
+    if (state.lock.locked) return false;
+    const previous = state.data.settings;
+    state.data.settings = clearPasswordRecord(previous);
     clearTimeout(inactivityTimer);
-    scheduleSave();
+    if (await scheduleSave({ immediate: true }) === false) {
+      state.data.settings = previous;
+      armInactivityTimer();
+      render();
+      return false;
+    }
     notify("앱 잠금이 꺼졌습니다");
-    render();
     return true;
   }
 
@@ -122,24 +158,32 @@ export function createLockActions({ state, scheduleSave, notify, render, clearSe
 }
 
 export function bindLockForms({ unlockApp, setPassword, changePassword, removePassword }) {
-  document.querySelector("#unlock-form")?.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    await unlockApp(new FormData(event.currentTarget).get("password"));
-  });
-
-  document.querySelector("#lock-password-form")?.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    const current = data.get("currentPassword");
-    const next = data.get("newPassword");
-    const confirm = data.get("confirmPassword");
-    const ok = current ? await changePassword(current, next, confirm) : await setPassword(next, confirm);
-    if (ok) event.currentTarget.reset();
-  });
-
-  document.querySelector("#lock-remove-form")?.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const ok = await removePassword(new FormData(event.currentTarget).get("currentPassword"));
-    if (ok) event.currentTarget.reset();
-  });
+  function bind(selector, submit) {
+    const form = document.querySelector(selector);
+    form?.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (form.getAttribute("aria-busy") === "true") return;
+      const button = form.querySelector('button[type="submit"]');
+      form.setAttribute("aria-busy", "true");
+      if (button) button.disabled = true;
+      try {
+        if (await submit(new FormData(form))) form.reset();
+      } catch {
+        const message = document.createElement("p");
+        message.className = "form-error";
+        message.setAttribute("role", "alert");
+        message.textContent = "비밀번호를 처리하지 못했습니다. 잠금 설정을 확인하세요.";
+        form.querySelector(".form-error")?.remove();
+        form.append(message);
+      } finally {
+        form.removeAttribute("aria-busy");
+        if (button) button.disabled = false;
+      }
+    });
+  }
+  bind("#unlock-form", (data) => unlockApp(data.get("password")));
+  bind("#lock-password-form", (data) => data.has("currentPassword")
+    ? changePassword(data.get("currentPassword"), data.get("newPassword"), data.get("confirmPassword"))
+    : setPassword(data.get("newPassword"), data.get("confirmPassword")));
+  bind("#lock-remove-form", (data) => removePassword(data.get("currentPassword")));
 }

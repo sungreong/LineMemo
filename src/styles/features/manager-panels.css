@@ -1,0 +1,467 @@
+.tab-manager,
+.tag-manager {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: var(--space-1);
+}
+
+.tab-stats-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 38px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.tab-stats-summary strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tab-stats-summary span {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.manager-tools {
+  position: sticky;
+  top: 48px;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(112px, 1fr) minmax(92px, 0.42fr) minmax(112px, 0.5fr);
+  gap: var(--space-2);
+  padding-block: var(--space-1) var(--space-2);
+  background: var(--surface);
+}
+
+.manager-tools > * {
+  min-width: 0;
+}
+
+.manager-tools input,
+.manager-tools select {
+  min-height: 30px;
+  padding: var(--space-1) var(--space-2);
+  font-size: 12px;
+}
+
+.tag-manager-tools {
+  grid-template-columns: minmax(0, 1fr) minmax(118px, 0.45fr);
+}
+
+.manager-shell {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.9fr) minmax(240px, 0.7fr);
+  gap: var(--space-3);
+  min-height: 0;
+  max-height: calc(100vh - 172px);
+}
+
+.manager-list-pane,
+.manager-detail {
+  min-width: 0;
+}
+
+.manager-list-pane {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  min-height: 0;
+}
+
+.manager-list {
+  max-height: none;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: var(--space-1);
+}
+
+.manager-list-row {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: center;
+  width: 100%;
+  min-height: 54px;
+  overflow: hidden;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: color-mix(in oklch, var(--surface-2), transparent 10%);
+  text-align: left;
+}
+
+.compact-manager .manager-shell {
+  gap: var(--space-2);
+  max-height: calc(100vh - 152px);
+}
+
+.compact-manager .manager-tools {
+  top: 42px;
+  padding-block: var(--space-1) var(--space-1);
+}
+
+.compact-manager .tab-stats-summary {
+  min-height: 32px;
+  padding: var(--space-2) var(--space-2);
+}
+
+.compact-manager .manager-list-row {
+  min-height: 38px;
+  padding: var(--space-1) var(--space-2);
+}
+
+.compact-manager .modal-sheet button.manager-list-row:not(.icon-button):not(.tiny) {
+  min-height: 38px;
+}
+
+.compact-manager .manager-list-row span {
+  gap: 0;
+}
+
+.compact-manager .manager-list-row em {
+  min-height: 0;
+}
+
+.compact-manager .manager-detail {
+  gap: var(--space-2);
+  padding: var(--space-2);
+}
+
+.compact-manager .manager-detail h3 {
+  font-size: 18px;
+}
+
+.compact-manager .manager-detail-actions button {
+  min-height: 30px;
+}
+
+.compact-manager .manager-card-row {
+  min-height: 30px;
+  padding: var(--space-1) var(--space-2);
+}
+
+.compact-manager .manager-pager {
+  min-height: 30px;
+  padding-top: var(--space-1);
+}
+
+.compact-manager .manager-pager button {
+  min-height: 28px;
+}
+
+.modal-sheet button.manager-list-row:not(.icon-button):not(.tiny) {
+  min-height: 54px;
+}
+
+.manager-list-row.active {
+  border-color: color-mix(in oklch, var(--accent), var(--line) 32%);
+  background: color-mix(in oklch, var(--accent), var(--surface) 90%);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.manager-list-row.current:not(.active) {
+  border-color: color-mix(in oklch, var(--accent), var(--line) 56%);
+  background: color-mix(in oklch, var(--accent), var(--surface-2) 96%);
+}
+
+.manager-list-row span {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.manager-list-row strong {
+  line-height: 1.15;
+}
+
+.manager-list-row strong,
+.manager-list-row em {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.manager-list-row em,
+.manager-list-row small {
+  color: var(--muted);
+  font-size: var(--font-xs);
+  font-style: normal;
+  line-height: 1.2;
+}
+
+.manager-list-row em {
+  min-height: 14px;
+}
+
+.manager-list-row small {
+  justify-self: end;
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.manager-detail {
+  align-self: start;
+  display: grid;
+  gap: var(--space-2);
+  max-height: 100%;
+  overflow: auto;
+  padding: var(--space-3);
+  border: 1px solid color-mix(in oklch, var(--accent), var(--line) 62%);
+  border-radius: var(--radius-surface);
+  background: color-mix(in oklch, var(--surface), var(--accent) 3%);
+}
+
+.manager-detail-kicker {
+  color: var(--muted);
+  font-size: var(--font-xs);
+  font-weight: 800;
+}
+
+.manager-detail h3 {
+  overflow: hidden;
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.manager-detail p {
+  color: var(--muted);
+}
+
+.manager-state-badges,
+.manager-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.manager-detail-actions button {
+  min-height: 34px;
+}
+
+.manager-card-list {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.manager-card-list h4 {
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  font-size: var(--font-xs);
+  text-transform: uppercase;
+}
+
+.manager-card-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 38px;
+  padding: var(--space-2) var(--space-3);
+  border-color: color-mix(in oklch, var(--line), transparent 12%);
+  text-align: left;
+}
+
+.manager-card-row strong,
+.manager-card-row span {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.manager-card-row span {
+  color: var(--muted);
+  font-size: var(--font-xs);
+}
+
+.manager-state-badges span {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid color-mix(in oklch, var(--accent), var(--line) 70%);
+  border-radius: var(--radius-pill);
+  color: var(--accent-strong);
+  font-size: var(--font-xs);
+  font-weight: 800;
+}
+
+.tab-edit-row,
+.tag-edit-row {
+  display: grid;
+  grid-template-columns: minmax(82px, 1fr) auto auto;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 42px;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
+}
+
+.tab-edit-row[data-action],
+.tag-edit-row[data-action] {
+  cursor: pointer;
+}
+
+.tab-edit-row.active,
+.tag-edit-row.active {
+  border-color: color-mix(in oklch, var(--accent), var(--line) 38%);
+  background: color-mix(in oklch, var(--accent), var(--surface) 90%);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.tab-edit-row .manager-row-title,
+.tag-edit-row .tag-chip {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.manager-row-title {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  font-weight: 800;
+}
+
+.manager-row-title em {
+  overflow: hidden;
+  color: var(--accent-strong);
+  font-size: var(--font-xs);
+  font-style: normal;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tab-edit-row small,
+.tag-edit-row small {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.tag-edit-row .tag-chip {
+  justify-content: start;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tag-edit-row div {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.manager-row-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.manager-actions-menu {
+  position: relative;
+  justify-self: end;
+}
+
+.manager-actions-menu summary {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  min-height: 30px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  color: var(--muted);
+  cursor: pointer;
+  list-style: none;
+}
+
+.manager-actions-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.manager-actions-menu summary:hover,
+.manager-actions-menu[open] summary {
+  border-color: color-mix(in oklch, var(--accent), var(--line) 50%);
+  background: var(--surface);
+  color: var(--accent-strong);
+}
+
+.manager-actions-menu .manager-row-actions {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 5;
+}
+
+.manager-actions-menu:not([open]) .manager-row-actions {
+  display: none;
+}
+
+.manager-row-actions .icon-button {
+  width: 28px;
+  min-width: 28px;
+  min-height: 28px;
+}
+
+.manager-head-actions {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.manager-head-actions .primary {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  min-height: 30px;
+}
+
+.manager-pager {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 38px;
+  padding-top: var(--space-1);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.manager-pager button {
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0 var(--space-2);
+  font-size: 16px;
+  line-height: 1;
+}
+
+.manager-pager .icon {
+  width: 14px;
+  height: 14px;
+}

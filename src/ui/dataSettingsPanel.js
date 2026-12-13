@@ -20,10 +20,10 @@ export function renderDataSettingsPanel(state) {
       <div class="backup-actions">
         <button type="button" class="backup-button" data-action="set-data-path">${icon("folder")} 위치 변경</button>
         <button type="button" class="backup-button" data-action="reset-data-path" ${storage.custom ? "" : "disabled"}>${icon("rotate")} 기본 위치</button>
-        <button type="button" class="backup-button" data-action="export">${icon("download")} 백업 내보내기</button>
+        <button type="button" class="backup-button" data-action="export">${icon("download")} 암호화 백업 만들기</button>
         <label class="file-button backup-button" role="button" tabindex="0">${icon("upload")} 가져오기<input id="import-file" type="file" accept="application/json,.json,.csv,.tsv,text/csv,text/tab-separated-values" /></label>
       </div>
-      <p class="panel-note">위치 변경은 현재 데이터를 새 JSON 파일에 저장한 뒤 그 파일을 사용합니다. JSON 백업은 현재 데이터를 교체하고, CSV/TSV는 현재 목록에 새 카드로 추가합니다.</p>
+      <p class="panel-note">전체 또는 선택한 카드만 비밀번호로 암호화해 다른 PC로 옮길 수 있습니다. 가져올 때 새 카드·완전 동일·충돌 항목을 먼저 비교합니다.</p>
     </section>
     <section class="settings-section import-sample-section">
       <h3>가져오기 샘플</h3>

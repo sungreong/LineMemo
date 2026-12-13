@@ -69,7 +69,7 @@ describe("quick input actions", () => {
     expect(state.activeTabIds).toEqual(["account"]);
     expect(state.expandedCards.has(card.id)).toBe(true);
     expect(state.drafts.quick).toEqual(createEmptyDrafts().quick);
-    expect(calls).toContain("계정/접속 · 계정 카드에 2줄 추가됨");
+    expect(calls).toContain("계정/접속 · 계정 카드에 2줄 저장됨");
   });
 
   test("applies a representative label to quick input lines", () => {
@@ -89,6 +89,15 @@ describe("quick input actions", () => {
     actions.submitQuickInput({ quickText: "user = lee\n---\npassword = secret", quickGroup: "운영 로그인", quickTitle: "", quickTags: "", targetCardId: "" });
 
     expect(state.data.cards[0].items.map((item) => item.group || "")).toEqual(["운영 로그인", "", "운영 로그인"]);
+  });
+
+  test("hides every non-divider line when quick input uses value hiding", () => {
+    const state = makeState();
+    const { actions } = quickActions(state);
+
+    actions.submitQuickInput({ quickText: "user = lee\n---\npassword = secret", quickSecret: true, targetCardId: "" });
+
+    expect(state.data.cards[0].items.map((item) => item.secret)).toEqual([true, false, true]);
   });
 
   test("adds multiline blocks when quick input uses pattern splitting", () => {

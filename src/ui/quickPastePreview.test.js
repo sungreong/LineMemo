@@ -14,7 +14,7 @@ describe("quick paste preview", () => {
     expect(preview.group).toBe("");
     expect(preview.samples.map((item) => item.label)).toEqual(["A.1", "A.2", "password"]);
     expect(preview.sensitiveCount).toBe(1);
-    expect(preview.samples.at(-1).value).toBe("민감할 수 있음");
+    expect(preview.samples.at(-1).value).toBe("가리기 권장");
   });
 
   test("uses the same pattern split count as quick paste parsing", () => {
@@ -33,7 +33,7 @@ describe("quick paste preview", () => {
     const html = renderQuickPastePreview({ text: "<script>x</script>", splitMode: "line" });
 
     expect(html).toContain("quick-paste-preview");
-    expect(html).toContain("1개 줄 추가 예정");
+    expect(html).toContain("1줄 저장");
     expect(html).toContain("&lt;script&gt;x&lt;/script&gt;");
     expect(html).not.toContain("<script>x</script>");
   });
@@ -44,5 +44,12 @@ describe("quick paste preview", () => {
 
     expect(preview.group).toBe("로그인");
     expect(html).toContain("세트: 로그인");
+  });
+
+  test("shows when every pasted value will be hidden", () => {
+    const preview = buildQuickPastePreview({ text: "password = secret", splitMode: "line", secret: true });
+    expect(preview.hidden).toBe(true);
+    expect(preview.samples[0].value).toBe("저장 후 숨김");
+    expect(renderQuickPastePreview({ text: "password = secret", splitMode: "line", secret: true })).toContain("모든 값 숨김");
   });
 });

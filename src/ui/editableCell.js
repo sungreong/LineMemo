@@ -10,7 +10,7 @@ export function renderEditableCell({ state, card, item = null, field, className 
     if (field === "tabId") {
       return `
         <select class="cell-edit-input ${className}" data-cell-edit-input>
-          ${state.data.tabs.filter((tab) => tab.id !== "all").map((tab) => `<option value="${tab.id}" ${tab.id === state.cellEditValue ? "selected" : ""}>${escapeHtml(tab.name)}</option>`).join("")}
+          ${state.data.tabs.filter((tab) => tab.id !== "all").map((tab) => `<option value="${escapeAttr(tab.id)}" ${tab.id === state.cellEditValue ? "selected" : ""}>${escapeHtml(tab.name)}</option>`).join("")}
         </select>
       `;
     }
@@ -22,7 +22,7 @@ export function renderEditableCell({ state, card, item = null, field, className 
   }
   const maskedSecretValue = field === "value" && item?.secret && !state.revealed?.has?.(item.id);
   const title = maskedSecretValue ? "********" : value ?? display ?? "";
-  const attrs = `data-cell-edit data-card="${card.id}" data-id="${escapeAttr(item?.id || "")}" data-field="${field}" title="${escapeAttr(title)}"`;
+  const attrs = `data-cell-edit data-card="${escapeAttr(card.id)}" data-id="${escapeAttr(item?.id || "")}" data-field="${field}" title="${escapeAttr(title)}"`;
   const body = displayHtml || escapeHtml(display ?? value ?? "");
   return `<${tag} class="${className}" ${attrs}>${body}</${tag}>`;
 }

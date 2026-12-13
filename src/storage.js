@@ -19,7 +19,8 @@ export async function saveData(data) {
     localStorage.setItem(browserKey, JSON.stringify(normalized));
     return normalized;
   }
-  return normalizeData(await invoke("save_data", { data: normalized }));
+  await invoke("save_data", { data: normalized });
+  return normalized;
 }
 
 export async function getDataFilePath() {
@@ -43,18 +44,48 @@ export async function resetDataFilePath(data) {
 }
 
 export async function importDataFromJson(jsonText) {
-  const parsed = normalizeData(JSON.parse(jsonText));
+  const parsed = JSON.parse(jsonText);
   if (!isTauri) {
-    localStorage.setItem(browserKey, JSON.stringify(parsed));
-    return parsed;
+    const normalized = normalizeData(parsed);
+    localStorage.setItem(browserKey, JSON.stringify(normalized));
+    return normalized;
   }
   return normalizeData(await invoke("import_data", { data: parsed }));
+}
+
+export async function decodeImportedData(data) {
+  if (!isTauri) {
+    const hasWindowsCiphertext = JSON.stringify(data).includes('"encryptedValue"');
+    if (hasWindowsCiphertext) throw new Error("이전 Windows 계정 암호화 백업은 설치 앱에서만 열 수 있습니다.");
+    return normalizeData(data);
+  }
+  return normalizeData(await invoke("decode_import_data", { data: { settings: {}, ...data } }));
 }
 
 export async function exportDataJson(data) {
   if (!isTauri) return JSON.stringify(normalizeData(data), null, 2);
   const exported = await invoke("export_data");
   return JSON.stringify(exported, null, 2);
+}
+
+export async function saveBackupJsonFile(data, suggestedName) {
+  const contents = JSON.stringify(data, null, 2);
+  if (!isTauri) {
+    const blob = new Blob([contents], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = suggestedName;
+    link.click();
+    URL.revokeObjectURL(url);
+    return suggestedName;
+  }
+  return invoke("save_backup_file", { suggestedName, contents });
+}
+
+export async function revealBackupFile(path) {
+  if (!isTauri) throw new Error("파일 위치 열기는 설치된 앱에서 사용할 수 있습니다.");
+  return invoke("reveal_backup_file", { path });
 }
 
 export async function applyDesktopPreferences(settings = {}) {

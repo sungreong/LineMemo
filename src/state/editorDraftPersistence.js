@@ -3,10 +3,6 @@ import { DEFAULT_SPLIT_PATTERN, ITEM_TYPES } from "../domain.js";
 const EDITOR_DRAFT_KEY = "linememo-lite-card-editor-draft";
 const boundRoots = new WeakSet();
 
-function canStore() {
-  return typeof localStorage !== "undefined";
-}
-
 function defaultDraft() {
   return {
     title: "",
@@ -57,29 +53,33 @@ function hasContent(draft, items) {
     || items.some((item) => String(item.label || item.value || item.group || item.expiresAt || "").trim() || item.secret);
 }
 
-function setStoredSnapshot(snapshot) {
-  if (!canStore()) return;
+function removeLegacySnapshot() {
   try {
-    if (snapshot) localStorage.setItem(EDITOR_DRAFT_KEY, JSON.stringify(snapshot));
-    else localStorage.removeItem(EDITOR_DRAFT_KEY);
+    globalThis.localStorage?.removeItem(EDITOR_DRAFT_KEY);
   } catch {
     // Storage can be unavailable in restricted WebView states.
   }
 }
 
-function readStoredSnapshot() {
-  if (!canStore()) return null;
+// Migrate only after load. Keep the old copy until the protected write succeeds.
+export function migrateEditorDraft(state) {
   try {
-    const raw = localStorage.getItem(EDITOR_DRAFT_KEY);
-    return raw ? JSON.parse(raw) : null;
+    const raw = globalThis.localStorage?.getItem(EDITOR_DRAFT_KEY);
+    if (!raw) return;
+    const settings = state.data.settings;
+    const legacy = JSON.parse(raw);
+    if (!settings.cardEditorDraftSnapshot && snapshotIsRestorable(state, legacy)) {
+      settings.cardEditorDraftSnapshot = legacy;
+    }
+    if (!settings.cardDraftAutosave) delete settings.cardEditorDraftSnapshot;
+    return removeLegacySnapshot;
   } catch {
-    setStoredSnapshot(null);
-    return null;
+    removeLegacySnapshot();
   }
 }
 
 function currentSnapshot(state) {
-  return state.data?.settings?.cardEditorDraftSnapshot || readStoredSnapshot();
+  return state.data?.settings?.cardEditorDraftSnapshot;
 }
 
 function snapshotIsRestorable(state, snapshot) {
@@ -94,7 +94,7 @@ function snapshotIsRestorable(state, snapshot) {
 
 export function clearEditorDraftSnapshot(state) {
   if (state?.data?.settings) delete state.data.settings.cardEditorDraftSnapshot;
-  setStoredSnapshot(null);
+  removeLegacySnapshot();
 }
 
 export function hasEditorDraftSnapshot(state) {
@@ -120,7 +120,6 @@ export function saveEditorDraftSnapshot(state) {
     savedAt: new Date().toISOString()
   };
   state.data.settings.cardEditorDraftSnapshot = snapshot;
-  setStoredSnapshot(snapshot);
   return true;
 }
 
@@ -150,8 +149,10 @@ export function bindEditorDraftPersistence(root, { state, syncEditorDraft, sched
   if (!root || boundRoots.has(root)) return;
   boundRoots.add(root);
   const persist = () => {
-    if (state.editingCardId) syncEditorDraft();
-    if (saveEditorDraftSnapshot(state)) scheduleDraftSave?.();
+    if (!state.editingCardId || state.lock?.locked) return;
+    syncEditorDraft();
+    const hadSnapshot = Boolean(currentSnapshot(state));
+    if (saveEditorDraftSnapshot(state) || hadSnapshot) scheduleDraftSave?.();
   };
   const persistSoon = () => queueMicrotask(persist);
   root.addEventListener("input", (event) => {
@@ -166,10 +167,7 @@ export function bindEditorDraftPersistence(root, { state, syncEditorDraft, sched
       setTimeout(persist, 0);
     }
   });
-  window.addEventListener("beforeunload", () => {
-    persist();
-    scheduleDraftSave?.({ immediate: true });
-  });
+  window.addEventListener("beforeunload", persist);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") persist();
   });

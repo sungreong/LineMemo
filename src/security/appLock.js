@@ -1,5 +1,5 @@
 const encoder = new TextEncoder();
-const DEFAULT_ITERATIONS = 210000;
+const DEFAULT_ITERATIONS = 600000;
 
 function cryptoApi() {
   const api = globalThis.crypto;
@@ -58,7 +58,7 @@ export function isLockConfigured(settings) {
 
 export async function createPasswordRecord(password, options = {}) {
   const value = String(password || "");
-  if (value.length < 4) throw new Error("비밀번호는 4자 이상이어야 합니다.");
+  if (value.length < 8) throw new Error("비밀번호는 8자 이상이어야 합니다.");
   const iterations = Number(options.iterations || DEFAULT_ITERATIONS);
   const salt = options.salt ? base64ToBytes(options.salt) : randomSalt();
   const hash = await derivePasswordHash(value, salt, iterations);
@@ -76,6 +76,7 @@ export async function verifyPassword(password, settings) {
   const salt = base64ToBytes(settings.lockPasswordSalt);
   const expected = base64ToBytes(settings.lockPasswordHash);
   const iterations = Number(settings.lockPasswordIterations || DEFAULT_ITERATIONS);
+  if (salt.length !== 16 || expected.length !== 32 || !Number.isInteger(iterations) || iterations < 1 || iterations > 2000000) return false;
   const actual = await derivePasswordHash(String(password || ""), salt, iterations);
   return sameBytes(actual, expected);
 }

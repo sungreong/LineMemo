@@ -55,7 +55,7 @@ describe("selection actions", () => {
     expect(calls).toContain("2줄을 'gitlab' 세트로 지정함");
   });
 
-  test("requires at least two lines before creating a group", () => {
+  test("moves one selected line into a set", () => {
     const card = makeCard({ title: "계정", tabId: "account", description: "", tags: [], items: parseLines("one") });
     const [line] = sortedItems(card.items);
     const state = stateWithCard(card);
@@ -70,9 +70,23 @@ describe("selection actions", () => {
       notify: (message) => calls.push(message)
     });
 
-    expect(actions.groupSelectedInView("solo")).toBe(false);
-    expect(line.group || "").toBe("");
-    expect(calls).toEqual(["세트로 묶을 줄을 2개 이상 선택하세요"]);
+    expect(actions.groupSelectedInView("solo")).toBe(true);
+    expect(line.group).toBe("solo");
+    expect(calls).toContain("1줄을 'solo' 세트로 지정함");
+  });
+
+  test("opens one unified set assignment panel with existing sets", () => {
+    const card = makeCard({ title: "계정", tabId: "account", description: "", tags: [], items: parseLines("one\ntwo") });
+    const [one, two] = sortedItems(card.items);
+    two.group = "운영";
+    const state = stateWithCard(card);
+    state.selected.add(`${card.id}:${one.id}`);
+    const actions = createSelectionActions({ state, copyText: async () => {}, selectedItemsForCard: () => [], render: () => {}, scheduleSave: () => {} });
+
+    expect(actions.startSetAssignment()).toBe(true);
+    expect(state.activePanel).toBe("set-assignment");
+    expect(state.setAssignmentDraft.groups).toEqual(["운영"]);
+    expect(state.setAssignmentDraft.count).toBe(1);
   });
 
   test("marks selected copy as sensitive when any selected line is secret", async () => {

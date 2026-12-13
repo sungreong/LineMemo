@@ -2,23 +2,26 @@
   position: relative;
   z-index: 1;
   display: inline-flex;
+  align-items: center;
   justify-content: flex-end;
-  gap: 2px;
+  gap: var(--space-1);
   min-width: max-content;
   white-space: nowrap;
 }
 
 .table-actions {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 3px;
-  min-width: 0;
+  gap: var(--space-1);
+  min-width: max-content;
   white-space: nowrap;
 }
 
 .table-actions .delete-line-button {
-  margin-left: 6px;
+  margin-left: var(--space-2);
 }
 
 .table-actions .tiny.icon-button {
@@ -29,6 +32,81 @@
 }
 
 .table-actions .tiny.icon-button .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.row-more-menu {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.preview-actions:has(.row-more-menu[open]),
+.table-actions:has(.row-more-menu[open]) {
+  z-index: 46;
+}
+
+.row-more-menu[open] {
+  z-index: 47;
+}
+
+.row-more-menu summary {
+  display: grid;
+  place-items: center;
+  width: var(--control-height-compact);
+  height: var(--control-height-small);
+  border: 1px solid transparent;
+  border-radius: var(--radius-inset);
+  color: color-mix(in oklch, var(--muted), var(--ink) 8%);
+  cursor: pointer;
+  list-style: none;
+}
+
+.row-more-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.row-more-menu summary .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.row-more-menu summary:hover,
+.row-more-menu[open] summary {
+  border-color: color-mix(in oklch, var(--accent), var(--line) 70%);
+  background: color-mix(in oklch, var(--surface-2), var(--accent) 4%);
+  color: var(--accent);
+}
+
+.row-more-menu div {
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 6px);
+  z-index: 48;
+  display: grid;
+  gap: var(--space-1);
+  min-width: 174px;
+  max-width: min(220px, calc(100vw - 24px));
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  transform: translateY(-8px);
+}
+
+.row-more-menu button {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: flex-start;
+  min-width: 0;
+  min-height: var(--control-height-compact);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.row-more-menu button .icon {
   width: 14px;
   height: 14px;
 }
@@ -44,14 +122,21 @@
 @media (max-width: 560px) {
   .preview-actions,
   .table-actions {
-    gap: 1px;
+    gap: var(--space-1);
   }
 
   .table-action-head {
     font-size: 0;
   }
+
+  .row-more-menu div {
+    top: calc(100% + 4px);
+    right: 0;
+    min-width: 150px;
+    transform: none;
+  }
 }
 
 .dense .preview-actions {
-  gap: 1px;
+  gap: var(--space-1);
 }

@@ -7,20 +7,19 @@
     "brand actions"
     "search search";
   grid-template-columns: max-content minmax(0, 1fr);
-  gap: 6px;
+  gap: var(--space-2);
   align-items: center;
-  padding: 8px;
+  padding: var(--space-2);
   border: 1px solid var(--line);
-  border-radius: 8px;
-  background: color-mix(in oklch, var(--surface), transparent 2%);
-  box-shadow: var(--shadow);
+  border-radius: var(--radius-surface);
+  background: var(--surface);
 }
 
 .brand {
   grid-area: brand;
   display: flex;
   align-items: baseline;
-  gap: 4px;
+  gap: var(--space-1);
   min-width: 94px;
   overflow: hidden;
   color: var(--ink);
@@ -40,24 +39,21 @@
 
 .primary-action {
   display: inline-flex;
-  gap: 6px;
   align-items: center;
   justify-content: center;
-  min-width: 94px;
-  max-width: 112px;
-  padding-inline: 12px;
-  overflow: hidden;
+  min-width: var(--control-height);
+  gap: var(--space-1);
+  padding-inline: var(--space-2);
   white-space: nowrap;
 }
 
-.primary-action-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.primary-action .icon {
+  width: 18px;
+  height: 18px;
 }
 
 .toolbar .icon-button {
-  width: 34px;
+  width: var(--control-height);
 }
 
 .toolbar-actions {
@@ -66,89 +62,68 @@
   z-index: 2;
   display: flex;
   justify-self: end;
-  gap: 6px;
+  gap: var(--space-2);
   min-width: 0;
   overflow: visible;
   white-space: nowrap;
 }
 
-.toolbar-actions > button {
+.toolbar-actions > button,
+.toolbar-actions > details,
+.toolbar-actions > div {
   flex: 0 0 auto;
 }
 
+.create-actions,
 .view-group,
 .utility-actions {
   display: inline-flex;
   align-items: center;
 }
 
-.view-group {
-  gap: 5px;
-  padding-left: 3px;
-}
-
-.view-group > span {
-  color: var(--muted);
-  font-size: var(--font-xs);
-  font-weight: 800;
-}
-
-.view-switch,
+.create-actions,
 .utility-actions {
+  gap: var(--space-1);
+}
+
+.view-group {
+  gap: var(--space-1);
+}
+
+.view-switch {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 2px;
+  gap: 0;
+  padding: var(--space-1);
   border: 1px solid color-mix(in oklch, var(--line), transparent 22%);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: color-mix(in oklch, var(--surface-2), transparent 28%);
 }
 
 .view-switch button {
   display: inline-flex;
-  gap: 4px;
+  gap: var(--space-1);
   align-items: center;
   justify-content: center;
   min-width: 46px;
-  min-height: 28px;
-  padding-inline: 7px;
+  min-height: var(--control-height-compact);
+  padding-inline: var(--space-2);
   border-color: transparent;
   background: transparent;
+  border-radius: var(--radius-segment);
   color: var(--muted);
   font-size: var(--font-xs);
   font-weight: 800;
 }
 
 .view-switch .active-toggle {
-  border-color: var(--accent);
-  background: color-mix(in oklch, var(--accent), var(--surface) 86%);
-  color: var(--accent-strong);
-  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--accent), transparent 68%);
-}
-
-.card-tool-toggle {
-  display: inline-flex;
-  gap: 4px;
-  align-items: center;
-  justify-content: center;
-  min-width: 34px;
-  min-height: 28px;
-  padding-inline: 7px;
-  border-color: color-mix(in oklch, var(--line), transparent 26%);
-  background: transparent;
-  color: var(--muted);
-  font-size: var(--font-xs);
-  font-weight: 800;
-}
-
-.card-tool-toggle.active-toggle {
-  border-color: color-mix(in oklch, var(--accent), var(--line) 42%);
-  background: color-mix(in oklch, var(--accent), var(--surface) 91%);
+  border-color: var(--line);
+  background: var(--surface);
   color: var(--accent-strong);
 }
 
 .utility-actions {
-  margin-left: 4px;
+  gap: var(--space-1);
 }
 
 .utility-actions .active-toggle {
@@ -157,11 +132,165 @@
   color: var(--accent-strong);
 }
 
+.toolbar-separator {
+  align-self: center;
+  width: 1px;
+  height: 22px;
+  background: color-mix(in oklch, var(--line), transparent 18%);
+}
+
+.toolbar-menu {
+  position: relative;
+}
+
+.toolbar-menu[open] {
+  z-index: 52;
+}
+
+.toolbar-menu > summary {
+  display: grid;
+  place-items: center;
+  width: var(--control-height);
+  min-width: var(--control-height);
+  height: var(--control-height);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+  list-style: none;
+  transition:
+    border-color 150ms var(--ease-out),
+    background-color 150ms var(--ease-out),
+    color 150ms var(--ease-out);
+}
+
+.toolbar-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.toolbar-menu > summary:hover,
+.toolbar-menu[open] > summary {
+  border-color: color-mix(in oklch, var(--accent), var(--line) 54%);
+  background: color-mix(in oklch, var(--accent), var(--surface) 92%);
+  color: var(--accent-strong);
+}
+
+.toolbar-menu > summary:focus-visible {
+  outline: 2px solid color-mix(in oklch, var(--accent), transparent 30%);
+  outline-offset: 2px;
+}
+
+.toolbar-menu > summary .icon {
+  width: 17px;
+  height: 17px;
+}
+
+.toolbar-menu-popover {
+  position: absolute;
+  top: calc(100% + 7px);
+  right: 0;
+  z-index: 53;
+  display: grid;
+  gap: var(--space-1);
+  width: min(300px, calc(100vw - 24px));
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-surface);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.toolbar-menu-head {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2) var(--space-2);
+  border-bottom: 1px solid color-mix(in oklch, var(--line), transparent 24%);
+}
+
+.toolbar-menu-head strong {
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.toolbar-menu-head small {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.toolbar-menu-item {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-2);
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+}
+
+.toolbar-menu-item:hover:not(:disabled),
+.toolbar-menu-item:focus-visible {
+  border-color: color-mix(in oklch, var(--accent), var(--line) 72%);
+  background: color-mix(in oklch, var(--accent), var(--surface) 94%);
+}
+
+.toolbar-menu-item > span:nth-child(2) {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.toolbar-menu-item strong,
+.toolbar-menu-item small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.toolbar-menu-item strong {
+  font-size: 12px;
+}
+
+.toolbar-menu-item small {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.toolbar-menu-item em {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid color-mix(in oklch, var(--accent), var(--line) 68%);
+  border-radius: var(--radius-inset);
+  color: var(--accent-strong);
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 800;
+}
+
+.toolbar-menu-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-inset);
+  background: transparent;
+  color: var(--muted);
+}
+
+.toolbar-menu-icon .icon {
+  width: 15px;
+  height: 15px;
+}
+
 .search {
   grid-area: search;
   min-width: 0;
-  min-height: 34px;
-  border-color: color-mix(in oklch, var(--field-border), var(--accent) 8%);
+  min-height: 36px;
+  border-color: color-mix(in oklch, var(--field-border), var(--accent) 18%);
   background: var(--field-bg);
   box-shadow:
     inset 0 1px 0 color-mix(in oklch, var(--ink), transparent 94%),
@@ -171,7 +300,7 @@
 @media (min-width: 960px) {
   .toolbar {
     grid-template-areas: "brand search actions";
-    grid-template-columns: max-content minmax(240px, 1fr) max-content;
+    grid-template-columns: max-content minmax(320px, 1fr) max-content;
   }
 }
 
@@ -182,25 +311,57 @@
 }
 
 @media (max-width: 640px) {
-  .toolbar-actions {
-    justify-self: end;
-    gap: 5px;
-    max-width: 100%;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
+  .toolbar {
+    grid-template-areas:
+      "brand"
+      "actions"
+      "search";
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .toolbar-actions::-webkit-scrollbar {
-    display: none;
+  .brand {
+    width: auto;
+    min-width: 94px;
+    justify-content: flex-start;
+  }
+
+  .brand strong {
+    font-size: 15px;
+  }
+
+  .brand strong::after {
+    content: none;
+  }
+
+  .brand span {
+    display: inline;
+  }
+
+  .toolbar-actions {
+    justify-self: stretch;
+    justify-content: space-between;
+    gap: var(--space-1);
+    width: 100%;
+    max-width: none;
+    overflow: visible;
+  }
+
+  .toolbar-actions > * {
+    flex: 0 0 auto;
+  }
+
+  .view-options-menu .toolbar-menu-popover {
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
   }
 
 }
 
 @media (max-width: 560px) {
   .toolbar {
-    gap: 6px;
-    padding: 7px;
+    gap: var(--space-2);
+    padding: var(--space-2);
   }
 
   .brand strong {
@@ -211,34 +372,30 @@
     font-size: 10px;
   }
 
-  .toolbar button {
-    min-height: 28px;
+  .toolbar button,
+  .toolbar-menu > summary {
+    min-height: 32px;
   }
 
-  .toolbar .primary-action {
-    min-width: 0;
-    max-width: 82px;
-    padding-inline: 8px;
-  }
-
-  .toolbar .icon-button {
+  .toolbar .icon-button,
+  .toolbar-menu > summary {
     width: 32px;
     min-width: 32px;
+    height: 32px;
     padding: 0;
-  }
-
-  .view-group > span {
-    display: none;
   }
 
   .view-switch button {
     min-width: 34px;
-    padding-inline: 5px;
+    padding-inline: var(--space-1);
   }
 
-  .view-switch button span,
-  .card-tool-toggle span {
+  .view-switch button span {
     display: none;
+  }
+
+  .toolbar-separator {
+    height: 20px;
   }
 }
 
@@ -247,25 +404,13 @@
     display: none;
   }
 
-  .primary-action {
-    gap: 4px;
-  }
-
-  .primary-action-text {
-    font-size: 0;
-  }
-
-  .primary-action-text::after {
-    content: "입력";
-    font-size: 12px;
-  }
-
   .toolbar-actions {
-    gap: 4px;
+    gap: var(--space-1);
   }
 
-  .toolbar .icon-button {
-    width: 30px;
-    min-width: 30px;
+  .toolbar .icon-button,
+  .toolbar-menu > summary {
+    width: 32px;
+    min-width: 32px;
   }
 }

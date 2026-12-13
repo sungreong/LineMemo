@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import { createEmptyData, DEFAULT_SPLIT_PATTERN, makeCard, parseLines } from "../domain.js";
-import { setCollapseKey } from "./copySetRenderers.js";
 import { createRenderers } from "./renderers.js";
 
 describe("createRenderers", () => {
@@ -63,15 +62,20 @@ describe("createRenderers", () => {
     expect(app.innerHTML).toContain('type="button" class="icon-button');
     expect(app.innerHTML).toContain('aria-label="탭 관리 열기"');
     expect(app.innerHTML).toContain('class="view-group"');
-    expect(app.innerHTML).toContain("density-subtoggle active-toggle");
-    expect(app.innerHTML).toContain("<span>압축</span>");
+    expect(app.innerHTML).toContain('aria-label="표시 옵션 열기"');
+    expect(app.innerHTML).toContain("<em>압축</em>");
     expect(app.innerHTML).toContain('data-action="toggle-collapse-all"');
-    expect(app.innerHTML).toContain("<span>접기</span>");
+    expect(app.innerHTML).toContain("카드 모두 접기");
+    expect(app.innerHTML).toContain("filter-strip");
+    expect(app.innerHTML).toContain("sort-controls");
+    expect(app.innerHTML).toContain("data-list-sort-mode");
+    expect(app.innerHTML).toContain('value="favorite"');
 
     state.viewMode = "table";
     render();
-    expect(app.innerHTML).not.toContain("density-subtoggle");
+    expect(app.innerHTML).not.toContain('data-action="toggle-density"');
     expect(app.innerHTML).not.toContain('data-action="toggle-collapse-all"');
+    expect(app.innerHTML).toContain('data-action="toggle-visible-sets"');
   });
 
   test("renders toolbar panels as dialogs", () => {
@@ -138,12 +142,12 @@ describe("createRenderers", () => {
     expect(app.innerHTML).toContain('placeholder="카드명, 값, 라벨 또는 #태그 검색"');
     expect(app.innerHTML).toContain('title="카드명, 설명, 탭, 태그, 라벨, 값까지 검색합니다. 값:ssh, 제목:서버처럼 필드 검색도 가능합니다"');
     expect(app.innerHTML).toContain('aria-label="카드명, 설명, 탭, 태그, 라벨, 값 검색"');
-    expect(app.innerHTML).toContain('title="빈 카드 만들기"');
+    expect(app.innerHTML).toContain('title="새 카드"');
     expect(app.innerHTML).toContain("아직 카드 없음");
-    expect(app.innerHTML).toContain("반복해서 쓰는 문구를 카드로 저장하세요.");
-    expect(app.innerHTML).toContain("카드명, 값, 라벨 또는 #태그로 다시 찾아");
-    expect(app.innerHTML).toContain("로컬 평문 저장");
-    expect(app.innerHTML).toContain("화면 숨김과 앱 잠금은 보안 저장소가 아닙니다.");
+    expect(app.innerHTML).toContain("저장된 카드가 없습니다");
+    expect(app.innerHTML).toContain("빠른 입력에 문구를 붙여넣어 첫 카드를 만드세요.");
+    expect(app.innerHTML).toContain("민감값 파일 보호");
+    expect(app.innerHTML).toContain("민감값과 카드 편집 초안을 Windows 계정으로 암호화");
     expect(app.innerHTML).toContain("이해했습니다");
   });
 
@@ -213,11 +217,14 @@ describe("createRenderers", () => {
     expect(app.innerHTML).toContain("<small>1</small>");
     expect(app.innerHTML).toContain("태그 관리에서");
     expect(app.innerHTML).toContain("line-value-details");
-    expect(app.innerHTML).toContain('class="line-type-pill">code</span>');
+    expect(app.innerHTML).toContain('class="line-type-pill">코드</span>');
     expect(app.innerHTML).toContain("4줄");
-    expect(app.innerHTML).toContain('class="line-type-pill">img</span>');
-    expect(app.innerHTML).toContain('src="https://example.com/diagram.png"');
+    expect(app.innerHTML).toContain('class="line-type-pill">이미지</span>');
+    expect(app.innerHTML).not.toContain('src="https://example.com/diagram.png"');
+    expect(app.innerHTML).toContain('href="https://example.com/diagram.png"');
     expect(app.innerHTML).toContain("ChatOpenAI · 2");
+    expect(app.innerHTML).toContain("copy-set-cluster");
+    expect(app.innerHTML).toContain("copy-set-lines");
     expect(app.innerHTML).toContain('data-action="copy-line-group"');
 
     state.query = "Streaming";
@@ -231,28 +238,16 @@ describe("createRenderers", () => {
     expect(app.innerHTML).toContain("ChatOpenAI · 2");
   });
 
-  test("collapses table copy sets while keeping set actions available", () => {
-    const data = createEmptyData();
-    data.settings.acknowledgedPlainTextWarning = true;
+  test("keeps collapsed card metadata on one line and summarizes extra tags", () => {
+    const data = createEmptyData(); data.settings.acknowledgedPlainTextWarning = true;
     const card = makeCard({
-      title: "배포",
-      tabId: "code",
-      description: "",
-      tags: [],
-      items: [
-        { id: "line-a", label: "계정", value: "deploy-user", group: "Deploy", type: "text", secret: false, order: 1 },
-        { id: "line-b", label: "토큰", value: "deploy-token", group: "Deploy", type: "text", secret: false, order: 2 },
-        { id: "line-c", label: "메모", value: "plain-note", group: "", type: "text", secret: false, order: 3 }
-      ]
+      title: "시스템정보", tabId: "account", description: "",
+      tags: ["롯데카드", "시스템", "운영", "계정"],
+      items: parseLines("whatap monitor@lottecard.com")
     });
     data.cards = [card];
     const app = { innerHTML: "" };
-    const state = makeRendererState(data, {
-      activeTabId: "code",
-      activeTabIds: ["code"],
-      viewMode: "table",
-      collapsedSets: { [setCollapseKey(card.id, "Deploy")]: true }
-    });
+    const state = makeRendererState(data, { activeTabId: "account", activeTabIds: ["account"], collapsedCards: new Set([card.id]) });
     const { render } = createRenderers({
       app,
       state,
@@ -263,31 +258,19 @@ describe("createRenderers", () => {
     });
 
     render();
-    expect(app.innerHTML).toContain("세트 Deploy · 2줄");
-    expect(app.innerHTML).toContain('data-action="toggle-visible-sets"');
-    expect(app.innerHTML).toContain("세트 펼침");
-    expect(app.innerHTML).toContain("2줄 접힘");
-    expect(app.innerHTML).toContain('data-action="toggle-set-collapse"');
-    expect(app.innerHTML).toContain('aria-expanded="false"');
-    expect(app.innerHTML).toContain('data-action="copy-line-group"');
-    expect(app.innerHTML).toContain('data-action="copy-line-group-tab"');
-    expect(app.innerHTML).toContain('data-action="copy-line-group-next"');
-    expect(app.innerHTML).not.toContain("deploy-user");
-    expect(app.innerHTML).not.toContain("deploy-token");
-    expect(app.innerHTML).toContain("plain-note");
+    const collapsedCard = app.innerHTML.match(/<article class="card collapsed">[\s\S]*?<\/article>/)?.[0] || "";
+    expect(collapsedCard).toContain("#롯데카드");
+    expect(collapsedCard).toContain("#시스템");
+    expect(collapsedCard).toContain('class="tag-overflow"');
+    expect(collapsedCard).toContain("+2");
+    expect(collapsedCard).not.toContain("#운영");
 
-    state.query = "deploy-token";
+    state.collapsedCards.clear();
     render();
-    expect(app.innerHTML).toContain("검색 결과 표시 중");
-    expect(app.innerHTML).toContain('aria-expanded="true"');
-    expect(app.innerHTML).toContain('title="검색 중에는 결과를 펼쳐 표시합니다"');
-    expect(app.innerHTML).toContain("table-set-toggle");
-    expect(app.innerHTML).toContain("disabled");
-    expect(app.innerHTML).toContain("deploy-token");
-
-    state.query = "";
-    render();
-    expect(app.innerHTML).not.toContain("deploy-token");
+    const expandedCard = app.innerHTML.match(/<article class="card ">[\s\S]*?<\/article>/)?.[0] || "";
+    expect(expandedCard).toContain("#운영");
+    expect(expandedCard).toContain("#계정");
+    expect(expandedCard).not.toContain('class="tag-overflow"');
   });
 
   test("does not leak secret values through hidden cell titles", () => {
@@ -321,6 +304,48 @@ describe("createRenderers", () => {
     state.revealed.add("line-secret");
     render();
     expect(app.innerHTML).toContain("real-password");
+  });
+
+  test("prioritizes line copy actions while keeping secondary row actions accessible", () => {
+    const data = createEmptyData();
+    data.settings.acknowledgedPlainTextWarning = true;
+    data.cards = [
+      makeCard({
+        title: "계정",
+        tabId: "account",
+        description: "",
+        tags: [],
+        items: [
+          { id: "line-user", label: "아이디", value: "deploy-user", group: "로그인", type: "text", secret: false, order: 1 },
+          { id: "line-secret", label: "비밀번호", value: "real-password", group: "로그인", type: "text", secret: true, order: 2 }
+        ]
+      })
+    ];
+    const app = { innerHTML: "" };
+    const state = makeRendererState(data, { activeTabId: "account", activeTabIds: ["account"] });
+    const { render } = createRenderers({
+      app,
+      state,
+      bindEvents: () => {},
+      clampManagerPage: () => ({ page: 1, pageCount: 1, start: 0, end: 5 }),
+      renderManagerPager: () => "",
+      selectedItemsForCard: () => []
+    });
+
+    render();
+    expect(app.innerHTML).toContain("row-copy-primary");
+    expect(app.innerHTML).toContain('aria-label="줄 작업 더보기"');
+    expect(app.innerHTML).toContain('class="danger delete-line-button" data-action="delete-line"');
+    expect(app.innerHTML.indexOf('data-action="copy-line"')).toBeLessThan(app.innerHTML.indexOf('data-action="edit-line-detail"'));
+    expect(app.innerHTML).not.toContain("real-password");
+    expect(app.innerHTML).toContain('title="********"');
+
+    state.viewMode = "table";
+    render();
+    expect(app.innerHTML).toContain("table-actions");
+    expect(app.innerHTML.indexOf('data-action="select-line"')).toBeLessThan(app.innerHTML.indexOf('data-action="copy-line"'));
+    expect(app.innerHTML.indexOf('data-action="copy-line"')).toBeLessThan(app.innerHTML.indexOf('data-action="edit-line-detail"'));
+    expect(app.innerHTML).toContain('aria-label="줄 작업 더보기"');
   });
 
   test("renders manager filters and row selection actions", () => {
@@ -449,8 +474,10 @@ describe("createRenderers", () => {
 
     render();
     expect(app.innerHTML).toContain("line-history-details");
-    expect(app.innerHTML).toContain('data-line-edit-field="group"');
-    expect(app.innerHTML).toContain("예: MS Graph 인증");
+    expect(app.innerHTML).toContain('data-set-kind="line-detail"');
+    expect(app.innerHTML).toContain('data-line-edit-field="secret"');
+    expect(app.innerHTML).toContain("값 가리기");
+    expect(app.innerHTML).toContain("새 세트 만들기");
     expect(app.innerHTML).toContain("기록 보기");
     expect(app.innerHTML).not.toContain("<details class=\"line-history-details\" open");
     expect(app.innerHTML).toContain('rows="9"');
@@ -459,6 +486,53 @@ describe("createRenderers", () => {
     expect(app.innerHTML).toContain("카드 생성");
     expect(app.innerHTML).toContain("2026-05-05");
     expect(app.innerHTML).toContain("기록 없음");
+  });
+
+  test("renders secret controls where lines are added or edited", () => {
+    const data = createEmptyData();
+    data.settings.acknowledgedPlainTextWarning = true;
+    data.cards = [
+      makeCard({
+        title: "계정",
+        tabId: "account",
+        description: "",
+        tags: [],
+        items: [{ id: "line-secret", label: "토큰", value: "hidden-token", type: "text", secret: true, order: 1 }]
+      })
+    ];
+    const app = { innerHTML: "" };
+    const state = makeRendererState(data, {
+      activeTabId: "account",
+      activeTabIds: ["account"],
+      activePanel: "editor",
+      editingCardId: data.cards[0].id,
+      editorDraft: { title: "계정", tabId: "account", tags: "", description: "", quickValues: "", quickSplitMode: "line", quickSplitPattern: DEFAULT_SPLIT_PATTERN, quickExpiresAt: "" },
+      editorItems: data.cards[0].items,
+      activeQuickLineCardId: data.cards[0].id,
+      showTableAdd: true
+    });
+    const { render } = createRenderers({
+      app,
+      state,
+      bindEvents: () => {},
+      clampManagerPage: () => ({ page: 1, pageCount: 1, start: 0, end: 5 }),
+      renderManagerPager: () => "",
+      selectedItemsForCard: () => []
+    });
+
+    render();
+    expect(app.innerHTML).toContain('data-field="secret"');
+    expect(app.innerHTML).toContain("값 가리기");
+    expect(app.innerHTML).toContain("checked");
+
+    state.activePanel = null;
+    render();
+    expect(app.innerHTML).toContain('name="lineSecret"');
+
+    state.viewMode = "table";
+    render();
+    expect(app.innerHTML).toContain('data-draft="tableAdd"');
+    expect(app.innerHTML).toContain('name="lineSecret"');
   });
 
   test("renders lock screen without leaking card values", () => {
@@ -519,19 +593,20 @@ describe("createRenderers", () => {
     expect(app.innerHTML).toContain("one\ntwo");
     startNewCardState(state);
     render();
-    expect(app.innerHTML.indexOf("소속 탭")).toBeLessThan(app.innerHTML.indexOf("카드 제목"));
-    expect(app.innerHTML).toContain("카드를 어느 탭에서 볼지 선택합니다.");
-    expect(app.innerHTML).toContain("new-card-help");
-    expect(app.innerHTML).toContain("붙여넣은 줄");
-    expect(app.innerHTML).toContain("제목이 비어 있으면 첫 줄 사용");
-    expect(app.innerHTML).toContain("라벨은 : 또는 = 로 자동 인식");
-    expect(app.innerHTML).toContain("설명과 줄 세부 편집");
+    expect(app.innerHTML.indexOf("저장할 값")).toBeLessThan(app.innerHTML.indexOf("카드 이름"));
+    expect(app.innerHTML.indexOf("카드 이름")).toBeLessThan(app.innerHTML.indexOf("저장할 탭"));
+    expect(app.innerHTML).toContain("capture-status");
+    expect(app.innerHTML).toContain("2줄 저장");
+    expect(app.innerHTML).toContain("자동 이름: one");
+    expect(app.innerHTML).toContain("정리 옵션");
+    expect(app.innerHTML).toContain("태그 · 분할 · 유효기간 · 세부 편집");
     expect(app.innerHTML).toContain("paste-options");
     expect(app.innerHTML).toContain('name="quickSplitMode"');
     expect(app.innerHTML).toContain("editor-import-head");
-    expect(app.innerHTML).toContain("여러 줄 가져오기");
-    expect(app.innerHTML).toContain("여러 줄을 붙여넣으면 아래 상세 줄로 변환됩니다");
+    expect(app.innerHTML).toContain("줄을 직접 다듬기");
+    expect(app.innerHTML).toContain("세부 편집으로 가져오기");
     expect(app.innerHTML).toContain("붙여넣기만으로도 카드 생성 가능");
+    expect(app.innerHTML).toContain("카드 저장");
     expect(app.innerHTML).not.toContain('name="quickSplitPattern"');
     expect(app.innerHTML).not.toContain('data-action="insert-split-pattern"');
     state.editorDraft.quickSplitMode = "pattern";
@@ -593,8 +668,8 @@ describe("createRenderers", () => {
       makeCard({ title: "A", tabId: "inbox", description: "", tags: [], items: parseLines("one") }),
       makeCard({ title: "B", tabId: "inbox", description: "", tags: [], items: parseLines("two") })
     ];
-    const beforeRender = { dataset: { scrollPreserve: "table:all:asc:" }, scrollLeft: 18, scrollTop: 420 };
-    const afterRender = { dataset: { scrollPreserve: "table:all:asc:" }, scrollLeft: 0, scrollTop: 0 };
+    const beforeRender = { dataset: { scrollPreserve: "table:all:updatedAt:desc:" }, scrollLeft: 18, scrollTop: 420 };
+    const afterRender = { dataset: { scrollPreserve: "table:all:updatedAt:desc:" }, scrollLeft: 0, scrollTop: 0 };
     const app = {
       _html: "",
       _rendered: false,
@@ -622,7 +697,7 @@ describe("createRenderers", () => {
 
     render();
 
-    expect(app.innerHTML).toContain('data-scroll-preserve="table:all:asc:"');
+    expect(app.innerHTML).toContain('data-scroll-preserve="table:all:updatedAt:desc:"');
     expect(afterRender.scrollTop).toBe(420);
     expect(afterRender.scrollLeft).toBe(18);
   });
@@ -666,7 +741,7 @@ describe("createRenderers", () => {
 
     render();
     expect(app.innerHTML).toContain('data-setting="confirmBeforeSave"');
-    expect(app.innerHTML).toContain("저장 전 확인");
+    expect(app.innerHTML).toContain("편집 저장 전에 확인");
   });
 
   test("renders configurable data path controls", () => {
@@ -708,13 +783,12 @@ describe("createRenderers", () => {
     });
 
     render();
-    expect(app.innerHTML).toContain("quick-destination");
+    expect(app.innerHTML).toContain("quick-target-field");
     expect(app.innerHTML).toContain("저장 위치");
-    expect(app.innerHTML).toContain("Inbox 탭 · 새 카드");
-    expect(app.innerHTML).toContain("새 카드로 저장 (기본)");
-    expect(app.innerHTML).toContain("현재 탭 0카드 · 0줄");
-    expect(app.innerHTML).toContain("계정/접속 탭 · 1카드 · 1줄");
-    expect(app.innerHTML).toContain("계정 카드 · 1줄");
+    expect(app.innerHTML).toContain("Inbox에 새 카드로 저장");
+    expect(app.innerHTML).toContain("Inbox 탭에 새 카드를 만듭니다.");
+    expect(app.innerHTML).toContain('data-action="open-quick-target-picker"');
+    expect(app.innerHTML.indexOf("저장할 값")).toBeLessThan(app.innerHTML.indexOf("정리 옵션"));
     expect(app.innerHTML).toContain("quick-card-meta-row");
     expect(app.innerHTML).toContain('name="quickTitle"');
     expect(app.innerHTML).toContain('name="quickBaseLabel"');
@@ -723,6 +797,21 @@ describe("createRenderers", () => {
     expect(app.innerHTML).not.toContain('name="quickSplitPattern"');
     expect(app.innerHTML).not.toContain('data-action="insert-split-pattern"');
     expect(app.innerHTML).not.toContain(DEFAULT_SPLIT_PATTERN);
+    expect(app.innerHTML).toContain("새 카드 저장");
+
+    state.quickTargetPickerOpen = true;
+    state.quickTargetView = "suggested";
+    state.quickTargetQuery = "";
+    render();
+    expect(app.innerHTML).toContain("저장 카드 선택");
+    expect(app.innerHTML).toContain("추천");
+    expect(app.innerHTML).toContain("별표");
+    expect(app.innerHTML).toContain("전체");
+    expect(app.innerHTML).toContain("최근 수정한 카드");
+    expect(app.innerHTML).toContain("계정 카드");
+    expect(app.innerHTML).toContain('data-action="select-quick-target"');
+    expect(app.innerHTML).toContain('data-action="favorite"');
+    state.quickTargetPickerOpen = false;
 
     state.drafts.quick.splitMode = "pattern";
     render();
@@ -737,10 +826,23 @@ describe("createRenderers", () => {
     state.drafts.quick.targetCardId = data.cards[0].id;
     render();
     expect(app.innerHTML).toContain("계정/접속 탭 · 계정 카드");
-    expect(app.innerHTML).toContain("현재 1줄 있음");
-    expect(app.innerHTML).toContain("줄 추가");
+    expect(app.innerHTML).toContain("바로 아래에 저장 · 세트로 묶지 않음");
+    expect(app.innerHTML).toContain("카드에 저장");
     expect(app.innerHTML).not.toContain('name="quickTitle"');
-    expect(app.innerHTML).toContain('name="quickGroup"');
+    expect(app.innerHTML).toContain('type="hidden" name="quickGroup"');
+
+    state.drafts.quick.group = "운영 로그인";
+    render();
+    expect(app.innerHTML).toContain("계정 카드 › 운영 로그인");
+    expect(app.innerHTML).toContain("운영 로그인에 저장");
+
+    state.quickTargetPickerOpen = true;
+    state.quickTargetSetCardId = data.cards[0].id;
+    render();
+    expect(app.innerHTML).toContain("세트 선택");
+    expect(app.innerHTML).toContain("세트 없음");
+    expect(app.innerHTML).toContain("새 세트 만들기");
+    expect(app.innerHTML).toContain('data-action="select-quick-new-group"');
   });
 
   test("renders line move action and target-card modal", () => {
@@ -873,10 +975,12 @@ function makeRendererState(data, overrides = {}) {
     viewMode: "cards",
     showTableAdd: false,
     tableSortAsc: true,
+    listSortMode: "updatedAt",
+    listSortDirection: "desc",
     duplicateConflict: null,
     managerPages: { tabs: 1, tags: 1 },
     managerFilters: { tabQuery: "", tabVisibility: "all", tabSort: "order", tagQuery: "", tagSort: "name" },
-    drafts: { quick: { title: "", tags: "", text: "", targetCardId: "", baseLabel: "", group: "", expiresAt: "", splitMode: "line", splitPattern: DEFAULT_SPLIT_PATTERN }, tableAdd: { cardId: "", lineLabel: "", lineValue: "", lineExpiresAt: "" }, quickLines: {} },
+    drafts: { quick: { title: "", tags: "", text: "", targetCardId: "", baseLabel: "", group: "", expiresAt: "", splitMode: "line", splitPattern: DEFAULT_SPLIT_PATTERN }, tableAdd: { cardId: "", lineLabel: "", lineValue: "", lineExpiresAt: "", lineSecret: false }, quickLines: {} },
     movingLineKey: null,
     lineMoveDraft: null,
     selectionMoveDraft: null,

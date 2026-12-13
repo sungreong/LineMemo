@@ -1,3 +1,4 @@
+import { webLink } from "../security/webLinks.js";
 import { sortedItems } from "../domain.js";
 import { icon } from "./icons.js";
 import { escapeAttr, escapeHtml } from "./utils.js";
@@ -14,13 +15,9 @@ function relatedLineItems(card, item) {
   return sortedItems(card.items).filter((entry) => entry.type !== "divider" && String(entry.group || "").trim() === group);
 }
 
-function isUrl(item) {
-  return item.type === "url" || /^https?:\/\/\S+/i.test(String(item.value || ""));
-}
-
 function menuButton(action, iconName, label, card, item, options = {}) {
   return `
-    <button type="button" class="${options.danger ? "danger" : ""}" data-line-menu-action="${action}" data-card="${card.id}" data-id="${item.id}" role="menuitem">
+    <button type="button" class="${options.danger ? "danger" : ""}" data-line-menu-action="${action}" data-card="${escapeAttr(card.id)}" data-id="${escapeAttr(item.id)}" role="menuitem">
       ${icon(iconName)}
       <span>${escapeHtml(label)}</span>
       ${options.meta ? `<small>${escapeHtml(options.meta)}</small>` : ""}
@@ -36,16 +33,17 @@ export function renderLineContextMenu(state) {
   const { card, item } = found;
   const related = relatedLineItems(card, item);
   const selected = state.selected.has(`${card.id}:${item.id}`);
+  const displayValue = item.secret && !state.revealed.has(item.id) ? "********" : item.value;
   const title = item.label || item.type || "줄";
   return `
     <div class="line-context-menu" style="left:${Number(menu.x || 0)}px; top:${Number(menu.y || 0)}px" role="menu" aria-label="줄 빠른 작업">
       <header>
         <strong>${escapeHtml(title)}</strong>
-        <span title="${escapeAttr(item.value)}">${escapeHtml(item.secret && !state.revealed.has(item.id) ? "********" : item.value)}</span>
+        <span title="${escapeAttr(displayValue)}">${escapeHtml(displayValue)}</span>
       </header>
       ${menuButton("copy", "copy", "값 복사", card, item, state.data.settings.rightClickCopy ? { meta: "자동" } : {})}
       ${menuButton("copy-label", "label", "라벨 포함 복사", card, item)}
-      ${isUrl(item) ? menuButton("open-url", "external", "링크 열기", card, item) : ""}
+      ${webLink(displayValue) ? menuButton("open-url", "external", "링크 열기", card, item) : ""}
       <div class="line-context-divider"></div>
       ${menuButton("edit", "pencil", "상세 수정", card, item)}
       ${menuButton("move", "move", "다른 카드로 이동", card, item)}

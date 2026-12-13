@@ -1,3 +1,4 @@
+import { webLink } from "../security/webLinks.js";
 import { copyTextForItems, sortedItems } from "../domain.js";
 
 const boundRoots = new WeakSet();
@@ -117,7 +118,8 @@ export function bindLineContextMenuActions(root, deps) {
     }
     if (action === "reveal") toggleReveal(item.id);
     if (action === "open-url") {
-      window.open(item.value, "_blank", "noopener,noreferrer");
+      const url = webLink(item.value);
+      if (url) window.open(url, "_blank", "noopener,noreferrer");
       render();
     }
     if (action === "copy-group") {

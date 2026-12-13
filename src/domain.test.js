@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   copyTextForItems,
   copyTextForOrderedItems,
+  compareCardsByListSort,
   createEmptyData,
   DEFAULT_SPLIT_PATTERN,
   getBlocks,
@@ -286,6 +287,15 @@ describe("searchCards", () => {
     ];
 
     expect(searchCards(data, "all", "api").map((card) => card.id)).toEqual(["card-title", "card-value"]);
+  });
+});
+
+describe("card list sorting", () => {
+  test("sorts starred cards first or last when favorite order changes", () => {
+    const starred = { title: "별표", favorite: true, createdAt: "2026-01-01", updatedAt: "2026-01-01" };
+    const plain = { title: "일반", favorite: false, createdAt: "2026-02-01", updatedAt: "2026-02-01" };
+    expect([plain, starred].sort((a, b) => compareCardsByListSort(a, b, { mode: "favorite", direction: "desc" }))).toEqual([starred, plain]);
+    expect([starred, plain].sort((a, b) => compareCardsByListSort(a, b, { mode: "favorite", direction: "asc" }))).toEqual([plain, starred]);
   });
 });
 

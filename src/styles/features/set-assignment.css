@@ -1,0 +1,58 @@
+.modal-sheet:has(.set-assignment-panel) { width: min(calc(100vw - 24px), 520px); }
+
+.set-assignment-panel { display: grid; gap: var(--space-4); }
+
+.set-assignment-intro {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-3) var(--space-3);
+  border: 1px solid color-mix(in oklch, var(--accent), var(--line) 68%);
+  border-radius: var(--radius-control);
+  background: color-mix(in oklch, var(--accent), var(--surface) 95%);
+}
+
+.set-assignment-icon {
+  display: inline-grid;
+  flex: 0 0 30px;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-control);
+  background: color-mix(in oklch, var(--accent), transparent 84%);
+  color: var(--accent);
+}
+
+.set-assignment-intro > div { display: grid; gap: var(--space-1); min-width: 0; }
+.set-assignment-intro strong { color: var(--ink); font-size: 12px; }
+.set-assignment-intro small,
+.set-assignment-notice { color: var(--muted); font-size: 10px; font-weight: 600; line-height: 1.45; }
+.set-assignment-notice { margin: calc(var(--space-1) * -1) 0 0; }
+
+.set-assignment-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.set-assignment-control label { min-width: 0; }
+.set-assignment-control label > span { color: var(--ink); font-size: 11px; font-weight: 800; }
+.set-assignment-control label > span small { color: var(--muted); font-size: 9px; font-weight: 600; }
+.set-assignment-control select,
+.set-assignment-control input { width: 100%; min-height: 34px; }
+.set-assignment-control [hidden] { display: none !important; }
+
+.editor-line-meta-grid .set-assignment-control { align-self: end; }
+.editor-line-meta-grid .set-assignment-control label { gap: var(--space-1); }
+.editor-line-meta-grid .set-assignment-control select,
+.editor-line-meta-grid .set-assignment-control input { min-height: 32px; }
+.line-editor-grid .set-assignment-control { grid-column: 1; }
+
+.set-assignment-actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
+
+@media (max-width: 520px) {
+  .modal-sheet:has(.set-assignment-panel) { width: calc(100vw - 12px); }
+  .set-assignment-panel { gap: var(--space-3); }
+  .set-assignment-actions button { flex: 1 1 0; }
+}

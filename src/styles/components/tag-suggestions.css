@@ -1,9 +1,13 @@
 .tag-suggestions {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: var(--space-1);
   align-items: center;
-  margin-top: -5px;
+  margin-top: calc(var(--space-1) * -1);
+}
+
+.tag-suggestions[hidden] {
+  display: none;
 }
 
 .tag-suggestions > span {
@@ -14,10 +18,10 @@
 
 .tag-suggestions button {
   display: inline-flex;
-  gap: 5px;
+  gap: var(--space-1);
   align-items: center;
   min-height: 24px;
-  padding-inline: 7px;
+  padding-inline: var(--space-2);
   border-color: color-mix(in oklch, var(--accent), var(--line) 62%);
   background: color-mix(in oklch, var(--accent), var(--surface) 91%);
   color: var(--accent-strong);

@@ -37,7 +37,7 @@ export function searchMatchReasons(card, query, tabName = "") {
   if (parseTags(card.tags).some((tag) => includesSearch(tag, q, tokens))) add("#태그 일치");
   if (card.items?.some((item) => includesSearch(item.group, q, tokens))) add("세트 일치");
   if (card.items?.some((item) => includesSearch(item.label, q, tokens))) add("라벨 일치");
-  if (card.items?.some((item) => includesSearch(item.value, q, tokens))) add("값 일치");
+  if (card.items?.some((item) => !item.secret && includesSearch(item.value, q, tokens))) add("값 일치");
   return reasons;
 }
 

@@ -1,0 +1,512 @@
+.quick-target-trigger {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) 18px;
+  gap: var(--space-2);
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  padding: var(--space-2) var(--space-2);
+  text-align: left;
+}
+
+.quick-target-trigger > span:nth-child(2) {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.quick-target-trigger strong,
+.quick-target-trigger small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quick-target-trigger strong {
+  color: var(--ink);
+  font-size: var(--font-sm);
+}
+
+.quick-target-trigger small {
+  color: var(--muted);
+  font-size: var(--font-xs);
+  font-weight: 500;
+}
+
+.quick-target-trigger-icon,
+.quick-target-new-icon,
+.quick-target-card-icon {
+  display: inline-grid;
+  place-items: center;
+  border-radius: var(--radius-control);
+  background: color-mix(in oklch, var(--accent), transparent 88%);
+  color: var(--accent);
+}
+
+.quick-target-trigger-icon,
+.quick-target-new-icon {
+  width: 30px;
+  height: 30px;
+}
+
+.quick-target-trigger-icon .icon,
+.quick-target-new-icon .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.modal-sheet:has(.quick-target-picker-panel) {
+  width: min(calc(100vw - 24px), 600px);
+}
+
+.modal-sheet .quick-target-picker-panel {
+  display: grid;
+  grid-template-rows: auto auto auto auto minmax(0, auto);
+  max-height: min(calc(100vh - 24px), 660px);
+  overflow: hidden;
+}
+
+.quick-target-picker-head > div {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.quick-target-picker-head span {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.quick-target-picker-head h2,
+.quick-target-picker-head p {
+  margin: 0;
+}
+
+.quick-target-back {
+  width: 30px;
+  min-width: 30px;
+  min-height: 30px;
+}
+
+.quick-target-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: color-mix(in oklch, var(--surface-2), transparent 30%);
+}
+
+.quick-target-tabs button {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+
+.quick-target-tabs button.active {
+  border-color: color-mix(in oklch, var(--accent), var(--line) 60%);
+  background: var(--surface);
+  color: var(--accent-strong);
+  box-shadow: 0 1px 3px color-mix(in oklch, var(--ink), transparent 88%);
+}
+
+.quick-target-tabs small {
+  min-width: 20px;
+  padding: 1px var(--space-1);
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklch, var(--line), transparent 30%);
+  color: currentColor;
+  font-size: 10px;
+}
+
+.quick-target-search {
+  position: relative;
+}
+
+.quick-target-search .icon {
+  position: absolute;
+  top: 50%;
+  left: 11px;
+  z-index: 1;
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+  transform: translateY(-50%);
+}
+
+.quick-target-search input {
+  width: 100%;
+  padding-left: var(--space-9);
+}
+
+.quick-target-new {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 20px;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 52px;
+  padding: var(--space-2) var(--space-3);
+  border-color: color-mix(in oklch, var(--accent), var(--line) 75%);
+  background: color-mix(in oklch, var(--accent), var(--surface) 94%);
+  text-align: left;
+}
+
+.quick-target-new.is-selected {
+  border-color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.quick-target-new > span:nth-child(2) {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.quick-target-new strong,
+.quick-target-copy strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: var(--font-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quick-target-new small,
+.quick-target-copy small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--font-xs);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quick-target-list {
+  min-height: 0;
+  max-height: min(46vh, 370px);
+  overflow-y: auto;
+  border-top: 1px solid var(--line);
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+
+.quick-target-list-head,
+.quick-target-group > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: var(--font-xs);
+}
+
+.quick-target-list-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: var(--space-2) var(--space-1) var(--space-2);
+  background: var(--surface);
+}
+
+.quick-target-list-head strong {
+  color: var(--ink);
+}
+
+.quick-target-group > header {
+  padding: var(--space-3) var(--space-2) var(--space-1);
+}
+
+.quick-target-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 34px;
+  gap: var(--space-1);
+  align-items: center;
+  border-radius: var(--radius-control);
+}
+
+.quick-target-row + .quick-target-row {
+  margin-top: var(--space-1);
+}
+
+.quick-target-row.is-selected {
+  background: color-mix(in oklch, var(--accent), transparent 92%);
+}
+
+.quick-target-select {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 18px;
+  gap: var(--space-2);
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  padding: var(--space-1) var(--space-2);
+  border-color: transparent;
+  background: transparent;
+  text-align: left;
+}
+
+.quick-target-select:hover {
+  border-color: color-mix(in oklch, var(--accent), var(--line) 76%);
+  background: color-mix(in oklch, var(--accent), transparent 95%);
+}
+
+.quick-target-card-icon {
+  width: 28px;
+  height: 28px;
+  background: color-mix(in oklch, var(--surface-2), transparent 10%);
+  color: var(--muted);
+}
+
+.quick-target-card-icon .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.quick-target-copy {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.quick-target-selected {
+  display: inline-grid;
+  place-items: center;
+  color: var(--accent);
+}
+
+.quick-target-selected .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.quick-target-star {
+  width: 30px;
+  min-width: 30px;
+  min-height: 30px;
+  border-color: transparent;
+  color: var(--muted);
+}
+
+.quick-target-star.is-starred,
+.card-star-button.is-starred {
+  border-color: color-mix(in oklch, var(--warning), var(--line) 66%);
+  background: color-mix(in oklch, var(--warning), transparent 88%);
+  color: color-mix(in oklch, var(--warning), var(--ink) 52%);
+}
+
+.quick-target-star.is-starred .icon-star,
+.card-star-button.is-starred .icon-star {
+  fill: currentColor;
+}
+
+.quick-target-empty {
+  display: grid;
+  place-items: center;
+  gap: var(--space-2);
+  min-height: 170px;
+  padding: var(--space-6);
+  color: var(--muted);
+  text-align: center;
+}
+
+.quick-target-empty .icon {
+  width: 24px;
+  height: 24px;
+}
+
+.quick-target-empty p {
+  max-width: 320px;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.quick-set-card-context {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-1) var(--space-1) var(--space-2);
+  border-bottom: 1px solid color-mix(in oklch, var(--line), transparent 18%);
+}
+
+.quick-set-card-context > span,
+.quick-set-icon {
+  display: inline-grid;
+  place-items: center;
+  border-radius: var(--radius-control);
+  background: color-mix(in oklch, var(--surface-2), transparent 8%);
+  color: var(--muted);
+}
+
+.quick-set-card-context > span {
+  width: 30px;
+  height: 30px;
+}
+
+.quick-set-card-context > span .icon,
+.quick-set-icon .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.quick-set-card-context > div {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.quick-set-card-context small,
+.quick-set-card-context em {
+  color: var(--muted);
+  font-size: var(--font-xs);
+  font-style: normal;
+}
+
+.quick-set-card-context strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: var(--font-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quick-set-list {
+  max-height: min(39vh, 310px);
+}
+
+.quick-set-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 18px;
+  gap: var(--space-2);
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  padding: var(--space-1) var(--space-2);
+  border-color: transparent;
+  background: transparent;
+  text-align: left;
+}
+
+.quick-set-row + .quick-set-row {
+  margin-top: var(--space-1);
+}
+
+.quick-set-row:hover {
+  border-color: color-mix(in oklch, var(--accent), var(--line) 76%);
+  background: color-mix(in oklch, var(--accent), transparent 95%);
+}
+
+.quick-set-row.is-selected {
+  border-color: color-mix(in oklch, var(--accent), var(--line) 62%);
+  background: color-mix(in oklch, var(--accent), transparent 92%);
+}
+
+.quick-set-row > span:nth-child(2) {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.quick-set-row strong,
+.quick-set-row small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quick-set-row strong {
+  color: var(--ink);
+  font-size: var(--font-sm);
+}
+
+.quick-set-row small {
+  color: var(--muted);
+  font-size: var(--font-xs);
+  font-weight: 500;
+}
+
+.quick-set-row > .icon {
+  width: 15px;
+  height: 15px;
+  color: var(--accent);
+}
+
+.quick-set-none .quick-set-icon {
+  background: color-mix(in oklch, var(--accent), transparent 90%);
+  color: var(--accent);
+}
+
+.quick-set-icon {
+  width: 28px;
+  height: 28px;
+}
+
+.quick-set-empty {
+  padding: var(--space-4) var(--space-2);
+  color: var(--muted);
+  font-size: var(--font-xs);
+  text-align: center;
+}
+
+.quick-set-create {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.quick-set-create > label {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+
+.quick-set-create > label span {
+  color: var(--ink);
+  font-size: var(--font-sm);
+  font-weight: 800;
+}
+
+.quick-set-create > label small {
+  color: var(--muted);
+  font-size: var(--font-xs);
+  font-weight: 500;
+}
+
+.quick-set-create > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+}
+
+.quick-set-create input,
+.quick-set-create button {
+  min-height: 34px;
+}
+
+@media (max-width: 560px) {
+  .modal-sheet .quick-target-picker-panel {
+    max-height: calc(100vh - 16px);
+  }
+
+  .quick-target-picker-head .panel-note {
+    display: none;
+  }
+
+  .quick-set-card-context {
+    grid-template-columns: 30px minmax(0, 1fr);
+  }
+
+  .quick-set-card-context em {
+    grid-column: 2;
+  }
+
+  .quick-set-create > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

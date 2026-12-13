@@ -1,3 +1,4 @@
+import { buildDuplicateValueAnalysis, duplicateAnalysisReportText, findDuplicateValueByKey } from "../analysis/duplicateValues.js";
 import { copyTextForItems, getBlocks, searchCards, sortedItems } from "../domain.js";
 import { importSampleCsvText, importSampleJsonText } from "../data/importSamples.js";
 import { activeTabFilter } from "../state/tabs.js";
@@ -42,7 +43,15 @@ function hasSecret(items = []) {
 }
 
 function visibleCards(state) {
-  return searchCards(state.data, activeTabFilter(state), state.query);
+  const cards = searchCards(state.data, activeTabFilter(state), state.query);
+  return state.cardFilterIds?.size ? cards.filter((card) => state.cardFilterIds.has(card.id)) : cards;
+}
+
+function duplicateAnalysisForState(state) {
+  return buildDuplicateValueAnalysis(state.data, {
+    ...(state.duplicateAnalysis || {}),
+    highlightedCardIds: visibleCards(state).map((card) => card.id)
+  });
 }
 
 export function createUiActionHandler(deps) {
@@ -85,7 +94,12 @@ export function createUiActionHandler(deps) {
     selectedItemsForCard,
     copySelectedInView,
     clearSelection,
-    groupSelectedInView = () => false,
+    startSetAssignment = () => false,
+    cancelSetAssignment = () => {},
+    confirmSetAssignment = () => false,
+    focusCard = () => {},
+    previewDuplicateLocation = () => {},
+    closeDuplicateLocation = () => {},
     startSelectionMove = () => false,
     cancelSelectionMove = () => {},
     confirmSelectionMove = () => false,
@@ -96,7 +110,13 @@ export function createUiActionHandler(deps) {
     focusTableAdd,
     toggleSetCollapse = () => {},
     toggleVisibleSetCollapse = () => {},
+    updateListSortMode = () => {},
+    toggleListSortDirection = () => {},
     handleExport,
+    closeBackupTransfer = () => {},
+    selectBackupCards = () => {},
+    chooseAllImportConflicts = () => {},
+    openSavedBackupLocation = async () => {},
     handleDataPathChange = async () => {},
     handleDataPathReset = async () => {},
     lockApp,
@@ -115,6 +135,73 @@ export function createUiActionHandler(deps) {
     if (action !== "close-panel" && action !== "select-line") event.preventDefault();
 
     if (action === "open-panel") openPanel(element.dataset.panel);
+    if (action === "open-quick-target-picker") {
+      state.quickTargetPickerOpen = true;
+      state.quickTargetView = state.quickTargetView || "suggested";
+      state.quickTargetSetCardId = state.drafts.quick.targetCardId || "";
+      state.quickSetQuery = "";
+      render();
+      queueMicrotask(() => document.querySelector("[data-quick-set-query], [data-quick-target-query]")?.focus());
+    }
+    if (action === "close-quick-target-picker") {
+      state.quickTargetPickerOpen = false;
+      state.quickTargetSetCardId = "";
+      state.quickSetQuery = "";
+      render();
+      queueMicrotask(() => document.querySelector("[data-action='open-quick-target-picker']")?.focus());
+    }
+    if (action === "back-quick-target-cards") {
+      state.quickTargetSetCardId = "";
+      state.quickSetQuery = "";
+      render();
+      queueMicrotask(() => document.querySelector("[data-quick-target-query]")?.focus());
+    }
+    if (action === "set-quick-target-view") {
+      state.quickTargetView = element.dataset.view || "suggested";
+      render();
+      queueMicrotask(() => document.querySelector(`[data-action='set-quick-target-view'][data-view='${state.quickTargetView}']`)?.focus());
+    }
+    if (action === "select-quick-target") {
+      if (id) {
+        state.quickTargetSetCardId = id;
+        state.quickSetQuery = "";
+        render();
+        queueMicrotask(() => document.querySelector("[data-quick-set-query], [data-action='select-quick-target-set']")?.focus());
+      } else {
+        state.drafts.quick.targetCardId = "";
+        state.drafts.quick.group = "";
+        state.quickTargetPickerOpen = false;
+        state.quickTargetSetCardId = "";
+        state.quickTargetQuery = "";
+        render();
+        queueMicrotask(() => document.querySelector("#quick-text")?.focus());
+      }
+    }
+    if (action === "select-quick-target-set") {
+      state.drafts.quick.targetCardId = element.dataset.card || "";
+      state.drafts.quick.group = element.dataset.group || "";
+      state.quickTargetPickerOpen = false;
+      state.quickTargetSetCardId = "";
+      state.quickTargetQuery = "";
+      state.quickSetQuery = "";
+      render();
+      queueMicrotask(() => document.querySelector("#quick-text")?.focus());
+    }
+    if (action === "select-quick-new-group") {
+      const group = String(document.querySelector("[data-quick-new-group]")?.value || "").trim();
+      if (!group) {
+        document.querySelector("[data-quick-new-group]")?.focus();
+      } else {
+        state.drafts.quick.targetCardId = element.dataset.card || "";
+        state.drafts.quick.group = group;
+        state.quickTargetPickerOpen = false;
+        state.quickTargetSetCardId = "";
+        state.quickTargetQuery = "";
+        state.quickSetQuery = "";
+        render();
+        queueMicrotask(() => document.querySelector("#quick-text")?.focus());
+      }
+    }
     if (action === "settings-tab") {
       state.settingsTab = element.dataset.tab || "behavior";
       render();
@@ -122,8 +209,10 @@ export function createUiActionHandler(deps) {
     if (action === "close-panel" && event.target === element) {
       if (state.activePanel === "line-move") cancelLineMove();
       else if (state.activePanel === "selection-move") cancelSelectionMove();
+      else if (state.activePanel === "set-assignment") cancelSetAssignment();
       else openPanel(state.activePanel);
     }
+    if (action === "close-duplicate-location" && event.target === element) closeDuplicateLocation();
     if (action === "duplicate-cancel") {
       state.duplicateConflict = null;
       render();
@@ -137,6 +226,18 @@ export function createUiActionHandler(deps) {
       state.denseMode = !state.denseMode;
       localStorage.setItem("linememo-dense-mode", String(state.denseMode));
       render();
+    }
+    if (action === "show-recent-saved") {
+      state.query = "";
+      state.activePanel = null;
+      state.viewMode = "cards";
+      state.listSortMode = "updatedAt";
+      state.listSortDirection = "desc";
+      state.tableSortAsc = false;
+      localStorage.setItem("linememo-view-mode", state.viewMode);
+      localStorage.setItem("linememo-list-sort-mode", state.listSortMode);
+      localStorage.setItem("linememo-list-sort-direction", state.listSortDirection);
+      setActiveTab("all", { single: true, closePanel: true });
     }
     if (action === "toggle-collapse-all") {
       const cards = visibleCards(state);
@@ -162,12 +263,37 @@ export function createUiActionHandler(deps) {
       render();
     }
     if (action === "toggle-table-sort") {
-      state.tableSortAsc = !state.tableSortAsc;
+      toggleListSortDirection();
+    }
+    if (action === "toggle-list-sort-direction") {
+      toggleListSortDirection();
+    }
+    if (action === "set-list-sort") {
+      const mode = element.dataset.sortMode || "updatedAt";
+      if (state.listSortMode === mode) toggleListSortDirection();
+      else updateListSortMode(mode);
+    }
+    if (action === "open-card-index-card") focusCard(id);
+    if (action === "clear-card-index-selection") {
+      state.cardIndexSelection?.clear();
+      render();
+    }
+    if (action === "apply-card-index-selection" && state.cardIndexSelection?.size) {
+      const validIds = new Set(state.data.cards.filter((entry) => state.cardIndexSelection.has(entry.id)).map((entry) => entry.id));
+      state.cardFilterIds = validIds;
+      state.query = "";
+      setActiveTab("all", { single: true, closePanel: true });
+    }
+    if (action === "clear-card-filter") {
+      state.cardFilterIds?.clear();
       render();
     }
     if (action === "toggle-quick-line") {
       const targetCardId = element.dataset.card || id;
-      state.activeQuickLineCardId = state.activeQuickLineCardId === targetCardId ? "" : targetCardId;
+      const targetGroup = String(element.dataset.group || "");
+      const sameTarget = state.activeQuickLineCardId === targetCardId && String(state.activeQuickLineGroup || "") === targetGroup;
+      state.activeQuickLineCardId = sameTarget ? "" : targetCardId;
+      state.activeQuickLineGroup = sameTarget ? "" : targetGroup;
       render();
       queueMicrotask(() => document.querySelector(`[data-quick-line-form][data-card="${targetCardId}"] [name='lineValue']`)?.focus());
     }
@@ -204,6 +330,23 @@ export function createUiActionHandler(deps) {
     }
     if (action === "manager-select-tab") selectManagerTab(id);
     if (action === "manager-select-tag") selectManagerTag(element.dataset.tag);
+    if (action === "select-duplicate-value") {
+      state.duplicateAnalysis = { ...(state.duplicateAnalysis || {}), selectedKey: element.dataset.key || "" };
+      render();
+    }
+    if (action === "copy-duplicate-value") {
+      const group = findDuplicateValueByKey(state.data, element.dataset.key);
+      if (group) await copyText(group.rawValue, { key: `duplicate:${group.key}`, type: "duplicate-value", count: group.occurrences.length, secret: group.secretCount > 0 });
+    }
+    if (action === "copy-duplicate-report") {
+      const analysis = duplicateAnalysisForState(state);
+      await copyText(duplicateAnalysisReportText(analysis), { key: "duplicate:report", type: "duplicate-report", count: analysis.rows.length, secret: analysis.rows.some((row) => row.masked) });
+    }
+    if (action === "open-duplicate-card") previewDuplicateLocation(element.dataset.card, element.dataset.line || "", {
+      duplicateKey: element.dataset.key || "",
+      sensitive: element.dataset.sensitive === "true"
+    });
+    if (action === "focus-duplicate-location") focusCard(element.dataset.card, element.dataset.line || "");
     if (action === "tab-up") moveTab(id, -1);
     if (action === "tab-down") moveTab(id, 1);
     if (action === "tab-rename") renameTab(id);
@@ -229,7 +372,7 @@ export function createUiActionHandler(deps) {
     }
     if (action === "copy-line" && card) {
       const item = card.items.find((line) => line.id === element.dataset.id);
-      await copyText(item?.value || "", { key: `line:${card.id}:${item?.id}`, type: "line", label: item?.label || item?.type || "값", secret: item?.secret });
+      await copyText(item?.value || "", { key: `line:${card.id}:${item?.id}`, type: "line", label: item?.label || item?.type || "값", secret: item?.secret || element.dataset.sensitive === "true" });
     }
     if (action === "copy-line-group" && card) {
       const item = card.items.find((line) => line.id === element.dataset.id);
@@ -265,10 +408,9 @@ export function createUiActionHandler(deps) {
     }
     if (action === "copy-selected-global") await copySelectedInView(false);
     if (action === "copy-selected-global-labels") await copySelectedInView(true);
-    if (action === "group-selected") {
-      const groupName = prompt("복사 세트 이름 (비우면 세트 해제)");
-      if (groupName !== null) groupSelectedInView(groupName);
-    }
+    if (action === "group-selected") startSetAssignment();
+    if (action === "cancel-set-assignment") cancelSetAssignment();
+    if (action === "confirm-set-assignment") confirmSetAssignment();
     if (action === "clear-selection") clearSelection();
     if (action === "copy-block" && card) {
       const block = getBlocks(card.items)[Number(element.dataset.index)];
@@ -282,6 +424,12 @@ export function createUiActionHandler(deps) {
     if (action === "set-data-path") await handleDataPathChange();
     if (action === "reset-data-path") await handleDataPathReset();
     if (action === "export") await handleExport();
+    if (action === "cancel-backup-transfer") closeBackupTransfer();
+    if (action === "backup-select-all") selectBackupCards("all");
+    if (action === "backup-select-none") selectBackupCards("none");
+    if (action === "backup-conflicts-all") chooseAllImportConflicts(element.dataset.choice);
+    if (action === "open-saved-backup-location") await openSavedBackupLocation();
+    if (action === "copy-saved-backup-path") await copyText(state.backupExportDraft?.savedPath || "", "backup:saved-path");
     if (action === "check-expiry-notifications") await checkExpiryNotifications();
   };
 }

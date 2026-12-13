@@ -1,3 +1,4 @@
+import { migrateEditorDraft } from "./editorDraftPersistence.js";
 import { describe, expect, test } from "bun:test";
 import { normalizeData } from "../domain.js";
 import { clearEditorDraftSnapshot, restoreEditorDraft, saveEditorDraftSnapshot } from "./editorDraftPersistence.js";
@@ -41,4 +42,33 @@ describe("card editor draft persistence", () => {
     clearEditorDraftSnapshot(state);
     expect(state.data.settings.cardEditorDraftSnapshot).toBeUndefined();
   });
+});
+
+test("migrates the old draft without writing plaintext back to the draft key", () => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  const stored = JSON.stringify({
+    cardId: "new", draft: { title: "legacy" }, items: [{ secret: true, value: "private" }]
+  });
+  const changes = [];
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: {
+      getItem: () => stored,
+      setItem: () => changes.push("wrote"),
+      removeItem: () => changes.push("removed")
+    }
+  });
+  try {
+    const state = { data: normalizeData({}) };
+    const finish = migrateEditorDraft(state);
+    expect(restoreEditorDraft(state)).toBe(true);
+    expect(state.editorItems[0].value).toBe("private");
+    saveEditorDraftSnapshot(state);
+    expect(changes).toEqual([]);
+    finish();
+    expect(changes).toEqual(["removed"]);
+  } finally {
+    if (previous) Object.defineProperty(globalThis, "localStorage", previous);
+    else delete globalThis.localStorage;
+  }
 });

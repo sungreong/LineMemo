@@ -13,6 +13,7 @@ function previewFieldsFromForm(form) {
     text: formData.get("quickText"),
     baseLabel: formData.get("quickBaseLabel"),
     group: formData.get("quickGroup"),
+    secret: formData.get("quickSecret") === "on",
     splitMode: formData.get("quickSplitMode"),
     splitPattern: formData.get("quickSplitPattern")
   };
@@ -33,10 +34,11 @@ export function buildQuickPastePreview(fields = {}) {
     itemLabel: splitMode === "pattern" ? "항목" : "줄",
     splitLabel: splitMode === "pattern" ? `패턴 ${splitPattern}` : "줄바꿈",
     group,
+    hidden: Boolean(fields.secret),
     sensitiveCount,
     samples: items.slice(0, 3).map((item) => ({
       label: item.label || item.type || "값",
-      value: isSensitiveCandidate(item) ? "민감할 수 있음" : item.value
+      value: fields.secret ? "저장 후 숨김" : isSensitiveCandidate(item) ? "가리기 권장" : item.value
     }))
   };
 }
@@ -44,17 +46,15 @@ export function buildQuickPastePreview(fields = {}) {
 function renderPreviewContent(fields) {
   const preview = buildQuickPastePreview(fields);
   if (preview.empty) return "";
-  const samples = preview.samples.map((item) => `
-    <span><strong>${escapeHtml(item.label)}</strong>${escapeHtml(item.value)}</span>
-  `).join("");
+  const first = preview.samples[0];
   return `
     <div class="quick-preview-summary">
-      <strong>${preview.count}개 ${preview.itemLabel} 추가 예정</strong>
-      <span>분리 기준: ${escapeHtml(preview.splitLabel)}</span>
+      <strong>${preview.count}${preview.itemLabel} 저장</strong>
+      <span>${escapeHtml(preview.splitLabel)} 기준</span>
       ${preview.group ? `<span>세트: ${escapeHtml(preview.group)}</span>` : ""}
-      ${preview.sensitiveCount ? `<em>민감 후보 ${preview.sensitiveCount}개</em>` : ""}
+      ${preview.hidden ? `<em>모든 값 숨김</em>` : preview.sensitiveCount ? `<em>가리기 권장 ${preview.sensitiveCount}개</em>` : ""}
+      ${first ? `<span class="quick-preview-example">예: ${escapeHtml(first.label)} · ${escapeHtml(first.value)}</span>` : ""}
     </div>
-    ${samples ? `<div class="quick-preview-samples">${samples}</div>` : ""}
   `;
 }
 

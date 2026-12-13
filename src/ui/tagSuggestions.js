@@ -13,7 +13,7 @@ function cardText(card, tabName = "") {
     card.description,
     tabName,
     parseTags(card.tags).join(" "),
-    sortedItems(card.items).map((item) => `${item.label} ${item.group || ""} ${item.value}`).join("\n")
+    sortedItems(card.items).map((item) => `${item.label} ${item.group || ""} ${item.secret ? "" : item.value}`).join("\n")
   ].join("\n"));
 }
 

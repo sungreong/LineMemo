@@ -42,7 +42,8 @@ export function createDuplicateActions(ctx) {
     const item = card?.items.find((line) => line.id === match.lineId);
     if (!card || !item) return;
     syncActiveTabs(state, card.tabId, { single: true });
-    state.query = item.value;
+    state.query = "";
+    state.cardFilterIds = new Set([card.id]);
     state.expandedCards.add(card.id);
     state.collapsedCards.delete(card.id);
     state.duplicateConflict = null;

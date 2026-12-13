@@ -8,6 +8,8 @@ function copyMessage(feedback = {}) {
   if (feedback.type === "group-tab") return `[세트] ${feedback.label || "관련 줄"} · 탭 구분 복사됨${feedback.secret ? " · 민감값" : ""}`;
   if (feedback.type === "group-next") return `[세트] ${feedback.index || 1}/${feedback.count || 1} · ${feedback.label || "다음 값"} 복사됨${feedback.secret ? " · 민감값" : ""}`;
   if (feedback.type === "selected") return `[선택] ${feedback.count || 0}줄 복사됨${feedback.includeLabels ? " · 라벨 포함" : ""}${feedback.secret ? " · 민감값" : ""}`;
+  if (feedback.type === "duplicate-value") return `[중복값] ${feedback.count || 0}곳에서 쓰는 값 복사됨${feedback.secret ? " · 민감값" : ""}`;
+  if (feedback.type === "duplicate-report") return `[중복값] 분석 표 ${feedback.count || 0}개 복사됨${feedback.secret ? " · 민감값 포함" : ""}`;
   return "복사됨";
 }
 
@@ -22,6 +24,22 @@ function normalizeFeedback(feedback) {
 
 export function createCopyActions({ state, notify, render, writeText, readText, feedbackMs = 1000 }) {
   let copyFeedbackTimer = null;
+  let clearTimer;
+  let generation = 0;
+
+  async function clearIfUnchanged(value, token) {
+    try {
+      const current = await readText();
+      if (token === generation && current === value) await writeText("");
+    } catch {
+      try {
+        const current = await navigator.clipboard.readText();
+        if (token === generation && current === value) await navigator.clipboard.writeText("");
+      } catch {
+        if (token === generation && !state.lock?.locked) notify("클립보드를 지우지 못했습니다. 직접 지워 주세요.");
+      }
+    }
+  }
   return {
     async copyText(text, feedback = "") {
       const value = String(text || "");
@@ -50,16 +68,10 @@ export function createCopyActions({ state, notify, render, writeText, readText, 
       }, feedbackMs);
 
       const settings = state.data.settings;
+      const token = ++generation;
+      clearTimeout(clearTimer);
       if (settings.autoClearClipboard) {
-        window.setTimeout(async () => {
-          try {
-            const current = await readText();
-            if (current === value) await writeText("");
-          } catch {
-            const current = await navigator.clipboard.readText();
-            if (current === value) await navigator.clipboard.writeText("");
-          }
-        }, Number(settings.clipboardClearSeconds || 30) * 1000);
+        clearTimer = setTimeout(() => clearIfUnchanged(value, token), Number(settings.clipboardClearSeconds || 30) * 1000);
       }
     }
   };

@@ -1,7 +1,8 @@
 import { writeText, readText } from "@tauri-apps/plugin-clipboard-manager";
 import "./styles.css";
 import { createRenderers } from "./ui/renderers.js";
-import { icon } from "./ui/icons.js";
+import { createManagerPager } from "./ui/managerPager.js";
+import { cardStats } from "./state/cardStats.js";
 import { applyAppearanceSettings } from "./ui/appearance.js";
 import { escapeHtml } from "./ui/utils.js";
 import { cellKey } from "./ui/editableCell.js";
@@ -10,6 +11,7 @@ import { createCopyActions } from "./actions/copyActions.js";
 import { createDeleteConfirmActions } from "./actions/deleteConfirmActions.js";
 import { syncDesktopPreferencesForState } from "./actions/desktopIntegration.js";
 import { createDuplicateActions } from "./actions/duplicates.js";
+import { createDuplicateLocationActions } from "./actions/duplicateLocationActions.js";
 import { bindFormPanelEvents } from "./actions/formPanelEvents.js";
 import { createLineMoveActions } from "./actions/lineMoveActions.js";
 import { bindLineContextMenuActions } from "./actions/lineContextMenuActions.js";
@@ -24,12 +26,13 @@ import { createTagActions } from "./actions/tagActions.js";
 import { bindTagSuggestionActions } from "./actions/tagSuggestionActions.js";
 import { createUiActionHandler } from "./actions/uiActions.js";
 import { createViewActions } from "./actions/viewActions.js";
-import { ITEM_TYPES, DEFAULT_SPLIT_PATTERN, applyExpiryToItems, allTags, copyTextForItems, formatTags, inferType, makeCard, mergeLineTimestamps, normalizeData, normalizeDateOnly, normalizeLineValueInput, nowIso, parsePasteItems, parseTags, stampLine, sortedItems, uid } from "./domain.js";
+import { ITEM_TYPES, DEFAULT_SPLIT_PATTERN, applyExpiryToItems, copyTextForItems, defaultListSortDirection, formatTags, inferType, makeCard, mergeLineTimestamps, normalizeData, normalizeDateOnly, normalizeLineValueInput, normalizeListSortDirection, normalizeListSortMode, nowIso, parsePasteItems, parseTags, stampLine, sortedItems, uid } from "./domain.js";
 import { createExpiryNotificationScheduler } from "./notifications/expiryNotifications.js";
 import { cardPayloadHasChanges, lineEditHasChanges } from "./saveDiff.js";
 import { applyDesktopPreferences, getStoragePathStatus, loadData, saveData } from "./storage.js";
 import { clearQuickDraft, clearQuickLineDraft, clearTableAddDraft, createEmptyDrafts } from "./state/drafts.js";
-import { bindEditorDraftPersistence, clearEditorDraftSnapshot, hasEditorDraftSnapshot, restoreEditorDraft } from "./state/editorDraftPersistence.js";
+import { createSaveQueue } from "./state/saveQueue.js";
+import { bindEditorDraftPersistence, migrateEditorDraft, clearEditorDraftSnapshot, hasEditorDraftSnapshot, restoreEditorDraft } from "./state/editorDraftPersistence.js";
 import { defaultTabId, syncActiveTabs } from "./state/tabs.js";
 const app = document.querySelector("#app");
 const state = {
@@ -44,8 +47,15 @@ const state = {
   collapsedCards: new Set(),
   collapsedSets: {},
   activePanel: null,
+  quickTargetPickerOpen: false,
+  quickTargetView: "suggested",
+  quickTargetQuery: "",
+  quickTargetSetCardId: "",
+  quickSetQuery: "",
+  cardIndexFilters: { query: "", tabId: "all", favoriteOnly: false },
+  cardIndexSelection: new Set(), cardFilterIds: new Set(),
   editingCardId: null,
-  editorDraft: null,
+  editorDraft: null, expandedEditorLineId: "",
   editingLineKey: null,
   lineEditDraft: null,
   editingCellKey: null,
@@ -59,22 +69,28 @@ const state = {
   viewMode: localStorage.getItem("linememo-view-mode") || "cards",
   showTableAdd: false,
   activeQuickLineCardId: "",
+  activeQuickLineGroup: "",
   tableSortAsc: true,
+  listSortMode: normalizeListSortMode(localStorage.getItem("linememo-list-sort-mode"), "updatedAt"),
+  listSortDirection: normalizeListSortDirection(localStorage.getItem("linememo-list-sort-direction"), normalizeListSortMode(localStorage.getItem("linememo-list-sort-mode"), "updatedAt")),
   duplicateConflict: null,
+  duplicateLocationPreview: null,
   deleteConfirm: null,
   deleteConfirmMutedUntil: 0,
   lineContextMenu: null,
   movingLineKey: null,
   lineMoveDraft: null,
-  selectionMoveDraft: null,
+  selectionMoveDraft: null, setAssignmentDraft: null,
+  backupExportDraft: null,
+  backupImportDraft: null,
   desktopIntegration: { available: false, minimizeToTray: false, launchOnStartup: false, error: "" },
   managerPages: { tabs: 1, tags: 1 },
   managerFilters: { tabQuery: "", tabVisibility: "all", tabSort: "order", tagQuery: "", tagSort: "name" },
+  duplicateAnalysis: { minOccurrences: 2, query: "", visibility: "all", selectedKey: "" },
   drafts: createEmptyDrafts(),
   lock: { locked: false, reason: "", unlockError: "", lastActivityAt: Date.now() }
 };
 
-const MANAGER_PAGE_SIZE = 12;
 let render = () => {};
 let renderTagPreview = () => "";
 let resolveDuplicatesBeforeAdd = () => false;
@@ -83,7 +99,7 @@ let commitDuplicatePending = () => {};
 let selectedItemsInView = () => [];
 let copySelectedInView = async () => {};
 let clearSelection = () => {};
-let groupSelectedInView = () => false;
+let startSetAssignment = () => false, updateSetAssignmentDraft = () => {}, cancelSetAssignment = () => {}, confirmSetAssignment = () => false;
 let copyText = async () => {};
 let setViewMode = () => {};
 let focusTableAdd = () => {};
@@ -93,16 +109,20 @@ let selectManagerTag = () => {};
 let toggleTagQuery = () => {};
 let renameTag = () => {};
 let deleteTag = () => {};
-let handleImport = async () => {}, handleExport = async () => {}, handleDataPathChange = async () => {}, handleDataPathReset = async () => {};
+let handleImport = async () => {}, handleExport = async () => {}, submitBackupExport = async () => {}, unlockBackupImport = async () => {};
+let applyBackupImportPreview = async () => {}, closeBackupTransfer = () => {}, selectBackupCards = () => {}, chooseAllImportConflicts = () => {};
+let openSavedBackupLocation = async () => {};
+let handleDataPathChange = async () => {}, handleDataPathReset = async () => {};
 let lockApp = () => false, unlockApp = async () => false, setLockPassword = async () => false;
 let changeLockPassword = async () => false, removeLockPassword = async () => false;
 let lockOnBoot = () => {}, touchLockActivity = () => {}, bindLockActivityTracking = () => {};
 let quickPaste = () => {}, quickAddLineFromForm = () => {}, copySplitPattern = async () => {}, insertSplitPattern = () => {}, startLineMove = () => {}, updateLineMoveTarget = () => {}, updateLineMoveQuery = () => {};
 let cancelLineMove = () => {}, confirmLineMove = () => {};
 let requestDeleteConfirm = (_message, onConfirm) => onConfirm?.(), cancelDeleteConfirm = () => {}, confirmPendingDelete = () => {};
+let previewDuplicateLocation = () => {}, closeDuplicateLocation = () => {}, focusCard = () => {};
 let syncExpiryNotificationSchedule = () => {}, checkExpiryNotifications = async () => {};
 
-let saveTimer = null, draftSaveTimer = null;
+let ready = false;
 let revealTimers = new Map();
 let toastTimer = null;
 let isComposingSearch = false;
@@ -116,25 +136,24 @@ async function syncDesktopPreferences({ silent = true } = {}) {
 
 async function boot() {
   state.data = await loadData();
+  lockOnBoot();
   applyAppearanceSettings(state.data.settings);
   const remembered = state.data.settings.rememberLastTab ? state.data.settings.lastTabId || "inbox" : "inbox";
   syncActiveTabs(state, remembered, { single: true });
   state.storagePath = await getStoragePathStatus(); state.dataPath = state.storagePath.path;
+  ready = true;
+  const migrated = migrateEditorDraft(state);
+  if (migrated && await scheduleSave({ immediate: true })) migrated();
   await syncDesktopPreferences();
-  lockOnBoot();
   render();
   syncExpiryNotificationSchedule({ immediate: true });
 }
 
-function scheduleSave() {
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(async () => {
-    state.data = await saveData(state.data);
-    render();
-  }, 350);
-}
-
-function scheduleDraftSave(options = {}) { clearTimeout(draftSaveTimer); const persist = () => saveData(state.data).catch(() => {}); if (options.immediate) persist(); else draftSaveTimer = setTimeout(persist, 120); }
+const { scheduleSave, flush } = createSaveQueue({
+  write: () => ready ? saveData(state.data) : Promise.reject(new Error("아직 불러오는 중입니다.")),
+  onError: () => { state.saveFailed = true; render(); },
+  onSaved: () => { if (state.saveFailed) { state.saveFailed = false; render(); } }
+});
 
 function notify(message) {
   state.toast = message;
@@ -142,7 +161,7 @@ function notify(message) {
   render();
   toastTimer = setTimeout(() => {
     state.toast = "";
-    render();
+    app.querySelector(".toast")?.remove();
   }, 1400);
 }
 
@@ -181,45 +200,50 @@ function selectManagerTab(id) {
 function openPanel(panel) {
   const nextPanel = state.activePanel === panel ? null : panel;
   state.activePanel = nextPanel;
+  if (panel === "card-index" && nextPanel) {
+    state.cardIndexSelection = new Set(state.cardFilterIds || []);
+  }
+  if (panel === "quick") {
+    state.quickTargetPickerOpen = false;
+    state.quickTargetQuery = "";
+    state.quickTargetSetCardId = "";
+    state.quickSetQuery = "";
+  }
   if (nextPanel === "tabs") clampManagerPage("tabs", state.data.tabs.length);
   if (nextPanel === "tags") clampManagerPage("tags", tagStats().length);
-  if (panel !== "editor") closeEditor(false);
+  if (state.editingCardId && panel !== "editor") closeEditor(false);
   render();
 }
 
-function pageCountFor(total) {
-  return Math.max(1, Math.ceil(total / MANAGER_PAGE_SIZE));
-}
+const { pageCountFor, clampManagerPage, moveManagerPage, renderManagerPager } = createManagerPager(state, () => render());
 
-function clampManagerPage(kind, total) {
-  const pageCount = pageCountFor(total);
-  const current = Number(state.managerPages[kind] || 1);
-  const page = Math.min(Math.max(1, current), pageCount);
-  state.managerPages[kind] = page;
-  return {
-    page,
-    pageCount,
-    start: (page - 1) * MANAGER_PAGE_SIZE,
-    end: page * MANAGER_PAGE_SIZE
-  };
-}
-
-function moveManagerPage(kind, direction, total) {
-  const pageState = clampManagerPage(kind, total);
-  state.managerPages[kind] = Math.min(Math.max(1, pageState.page + direction), pageState.pageCount);
+function updateDuplicateAnalysis(patch) {
+  state.duplicateAnalysis = { ...state.duplicateAnalysis, ...patch };
   render();
 }
 
-function renderManagerPager(kind, total) {
-  const pageState = clampManagerPage(kind, total);
-  if (pageState.pageCount <= 1) return "";
-  return `
-    <div class="manager-pager">
-      <button type="button" data-action="manager-page" data-kind="${kind}" data-total="${total}" data-direction="-1" ${pageState.page <= 1 ? "disabled" : ""} title="이전 페이지" aria-label="이전 페이지">${icon("chevronLeft")}</button>
-      <span>${pageState.page} / ${pageState.pageCount}</span>
-      <button type="button" data-action="manager-page" data-kind="${kind}" data-total="${total}" data-direction="1" ${pageState.page >= pageState.pageCount ? "disabled" : ""} title="다음 페이지" aria-label="다음 페이지">${icon("chevronRight")}</button>
-    </div>
-  `;
+function persistListSort() {
+  localStorage.setItem("linememo-list-sort-mode", state.listSortMode);
+  localStorage.setItem("linememo-list-sort-direction", state.listSortDirection);
+}
+
+function updateListSortMode(mode) {
+  const nextMode = normalizeListSortMode(mode, "updatedAt");
+  state.listSortMode = nextMode;
+  state.listSortDirection = defaultListSortDirection(nextMode);
+  state.tableSortAsc = state.listSortDirection === "asc";
+  persistListSort();
+  render();
+}
+
+function toggleListSortDirection() {
+  const mode = normalizeListSortMode(state.listSortMode, "updatedAt");
+  const direction = normalizeListSortDirection(state.listSortDirection, mode);
+  state.listSortMode = mode;
+  state.listSortDirection = direction === "asc" ? "desc" : "asc";
+  state.tableSortAsc = state.listSortDirection === "asc";
+  persistListSort();
+  render();
 }
 
 function createTab() {
@@ -269,34 +293,19 @@ function moveTab(id, direction) {
   render();
 }
 
-function tabStats(tabId) {
-  const cards = tabId === "all" ? state.data.cards : state.data.cards.filter((card) => card.tabId === tabId);
-  return {
-    cards: cards.length,
-    items: cards.reduce((sum, card) => sum + sortedItems(card.items).filter((item) => item.type !== "divider").length, 0)
-  };
-}
-
 function tagStats() {
-  return allTags(state.data).map((tag) => {
-    const cards = state.data.cards.filter((card) => parseTags(card.tags).includes(tag));
-    return {
-      tag,
-      cards: cards.length,
-      items: cards.reduce((sum, card) => sum + sortedItems(card.items).filter((item) => item.type !== "divider").length, 0)
-    };
-  });
+  return Array.from(cardStats(state.data.cards).tags, ([tag, { cards, lines }]) => ({ tag, cards, items: lines }));
 }
 
 function startNewCard() {
   if (hasEditorDraftSnapshot(state)) {
     const loadDraft = confirm("작성 중이던 카드 초안이 있습니다.\n불러올까요?\n\n취소하면 이전 초안을 지우고 새 카드로 시작합니다.");
-    if (loadDraft && restoreEditorDraft(state)) { render(); queueMicrotask(() => document.querySelector("#card-title")?.focus()); return; }
-    clearEditorDraftSnapshot(state); scheduleDraftSave({ immediate: true });
+    if (loadDraft && restoreEditorDraft(state)) { render(); queueMicrotask(() => document.querySelector("#quick-values")?.focus()); return; }
+    clearEditorDraftSnapshot(state); scheduleSave();
   }
   state.editingCardId = "new"; state.activePanel = "editor";
   state.editorDraft = { title: "", tabId: defaultTabId(state), tags: "", description: "", quickValues: "", quickSplitMode: "line", quickSplitPattern: DEFAULT_SPLIT_PATTERN, quickExpiresAt: "" };
-  state.editorItems = []; render(); queueMicrotask(() => document.querySelector("#card-title")?.focus());
+  state.editorItems = []; state.expandedEditorLineId = ""; render(); queueMicrotask(() => document.querySelector("#quick-values")?.focus());
 }
 
 function startEditCard(cardId) {
@@ -315,15 +324,16 @@ function startEditCard(cardId) {
     quickExpiresAt: ""
   };
   state.editorItems = sortedItems(card.items).map((item) => ({ ...item }));
+  state.expandedEditorLineId = state.editorItems.find((item) => !item.secret)?.id || "";
   render();
 }
 
 function closeEditor(shouldRender = true) {
   clearEditorDraftSnapshot(state);
-  scheduleDraftSave({ immediate: true });
+  scheduleSave();
   state.editingCardId = null;
   state.editorDraft = null;
-  state.editorItems = [];
+  state.editorItems = []; state.expandedEditorLineId = "";
   if (state.activePanel === "editor") state.activePanel = null;
   if (shouldRender) render();
 }
@@ -333,7 +343,7 @@ function pasteToEditor(text) {
   state.editorItems = parsePasteItems(text, {
     splitMode: state.editorDraft?.quickSplitMode,
     splitPattern: state.editorDraft?.quickSplitPattern
-  });
+  }); state.expandedEditorLineId = state.editorItems[0]?.id || "";
   render();
 }
 
@@ -347,7 +357,7 @@ function addEditorLine() {
     secret: false,
     expiresAt: "",
     order: state.editorItems.length + 1
-  }));
+  })); state.expandedEditorLineId = state.editorItems.at(-1)?.id || "";
   render();
 }
 
@@ -358,7 +368,7 @@ function updateEditorLine(id, patch) {
 function deleteEditorLine(id) {
   syncEditorDraft();
   requestDeleteConfirm("이 줄을 삭제할까요?", () => {
-    state.editorItems = state.editorItems.filter((item) => item.id !== id).map((item, index) => ({ ...item, order: index + 1 }));
+    state.editorItems = state.editorItems.filter((item) => item.id !== id).map((item, index) => ({ ...item, order: index + 1 })); state.expandedEditorLineId = state.editorItems[0]?.id || "";
     render();
   });
 }
@@ -592,6 +602,7 @@ function deleteCard(cardId) {
   if (!card) return;
   requestDeleteConfirm("카드를 삭제할까요?", () => {
     state.data.cards = state.data.cards.filter((entry) => entry.id !== cardId);
+    state.cardFilterIds.delete(cardId); state.cardIndexSelection.delete(cardId);
     for (const id of [...state.selected]) {
       if (id.startsWith(`${cardId}:`)) state.selected.delete(id);
     }
@@ -632,6 +643,8 @@ function clearRevealedSecrets() {
   revealTimers.clear();
   state.revealed.clear();
   state.lastCopiedKey = "";
+  state.lastCopiedText = "";
+  state.lineContextMenu = null;
 }
 
 function toggleSelected(cardId, lineId, checked) {
@@ -646,6 +659,7 @@ function selectedItemsForCard(card) {
 
 function updateSetting(key, value) {
   state.data.settings[key] = value;
+  if (key === "cardDraftAutosave" && !value) clearEditorDraftSnapshot(state);
   applyAppearanceSettings(state.data.settings);
   scheduleSave();
   if (key === "lockTimeoutMinutes") touchLockActivity();
@@ -659,6 +673,7 @@ function updateSetting(key, value) {
 }
 
 function bindEvents() {
+  app.querySelector("[data-retry-save]")?.addEventListener("click", flush);
   bindLockForms({ unlockApp, setPassword: setLockPassword, changePassword: changeLockPassword, removePassword: removeLockPassword });
 
   const searchInput = document.querySelector("#search");
@@ -691,7 +706,7 @@ function bindEvents() {
     updateSelectionMoveTarget,
     updateSelectionMoveQuery,
     updateSelectionMoveTab,
-    updateSelectionMoveTitle,
+    updateSelectionMoveTitle, updateSetAssignmentDraft,
     updateEditorLine,
     updateSetting,
     startCellEdit,
@@ -702,7 +717,12 @@ function bindEvents() {
     cancelLineEdit,
     renderTagPreview,
     handleImport,
-    toggleSelected
+    submitBackupExport,
+    unlockBackupImport,
+    applyBackupImportPreview,
+    toggleSelected,
+    updateListSortMode,
+    updateDuplicateAnalysis
   });
 }
 
@@ -763,7 +783,8 @@ function bindEvents() {
   selectedItemsInView,
   copySelectedInView,
   clearSelection,
-  groupSelectedInView,
+  focusCard,
+  startSetAssignment, updateSetAssignmentDraft, cancelSetAssignment, confirmSetAssignment,
   startSelectionMove,
   updateSelectionMoveMode,
   updateSelectionMoveTarget,
@@ -786,6 +807,12 @@ function bindEvents() {
   render: () => render()
 }));
 
+({ previewDuplicateLocation, closeDuplicateLocation, focusCard } = createDuplicateLocationActions({
+  state,
+  render: () => render(),
+  notify
+}));
+
 ({ selectManagerTag, toggleTagQuery, renameTag, deleteTag } = createTagActions({
   state,
   scheduleSave,
@@ -796,8 +823,20 @@ function bindEvents() {
   requestDeleteConfirm
 }));
 
-({ handleImport, handleExport, handleDataPathChange, handleDataPathReset } = createBackupActions({
-  state,
+({
+  handleImport,
+  handleExport,
+  submitBackupExport,
+  unlockBackupImport,
+  applyBackupImportPreview,
+  closeBackupTransfer,
+  selectBackupCards,
+  chooseAllImportConflicts,
+  openSavedBackupLocation,
+  handleDataPathChange,
+  handleDataPathReset
+} = createBackupActions({
+  state, flush, clearRevealedSecrets,
   notify,
   render: () => render()
 }));
@@ -817,7 +856,11 @@ function bindEvents() {
   notify,
   render: () => render(),
   clearSecrets: clearRevealedSecrets,
-  openSettings: () => state.activePanel !== "settings" && openPanel("settings")
+  openSettings: () => {
+    state.settingsTab = "security";
+    if (state.activePanel === "settings") render();
+    else openPanel("settings");
+  }
 }));
 
 const handleAction = createUiActionHandler({
@@ -859,9 +902,12 @@ const handleAction = createUiActionHandler({
   selectedItemsForCard,
   copySelectedInView,
   clearSelection,
-  groupSelectedInView,
+  startSetAssignment, cancelSetAssignment, confirmSetAssignment,
+  focusCard,
+  previewDuplicateLocation,
+  closeDuplicateLocation,
   startSelectionMove,
-  cancelSelectionMove,
+  cancelSelectionMove, cancelSetAssignment,
   confirmSelectionMove,
   copyText,
   copySplitPattern,
@@ -870,7 +916,13 @@ const handleAction = createUiActionHandler({
   focusTableAdd,
   toggleSetCollapse,
   toggleVisibleSetCollapse,
+  updateListSortMode,
+  toggleListSortDirection,
   handleExport,
+  closeBackupTransfer,
+  selectBackupCards,
+  chooseAllImportConflicts,
+  openSavedBackupLocation,
   handleDataPathChange,
   handleDataPathReset,
   lockApp,
@@ -882,7 +934,8 @@ const handleAction = createUiActionHandler({
 bindRootActions(app, handleAction);
 bindTagSuggestionActions(app, { state });
 bindLineContextMenuActions(app, { state, render: () => render(), copyText, startLineEdit, startLineMove, deleteCardLine, toggleReveal, scheduleSave, notify });
-bindEditorDraftPersistence(app, { state, syncEditorDraft, scheduleDraftSave });
+bindEditorDraftPersistence(app, { state, syncEditorDraft, scheduleDraftSave: scheduleSave });
+window.addEventListener("beforeunload", flush);
 bindLockActivityTracking();
 bindKeyboardShortcuts({
   state,

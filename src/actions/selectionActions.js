@@ -1,4 +1,4 @@
-import { copyTextForOrderedItems, makeCard, normalizeSearchText, nowIso, parseSearchQuery, searchCards, sortedItems } from "../domain.js";
+import { buildLineSortUnits, compareCardsByListSort, copyTextForOrderedItems, defaultListSortDirection, makeCard, normalizeListSortDirection, normalizeListSortMode, normalizeSearchText, nowIso, searchCards, sortedItems } from "../domain.js";
 import { activeTabFilter, defaultTabId, syncActiveTabs } from "../state/tabs.js";
 
 function firstLineTitle(entries) {
@@ -23,21 +23,26 @@ function targetLabel(state, card) {
 }
 
 export function createSelectionActions({ state, copyText, selectedItemsForCard, render, scheduleSave = () => {}, notify = () => {} }) {
+  function listSortOptions(fallbackMode) {
+    const mode = normalizeListSortMode(state.listSortMode, fallbackMode);
+    const direction = state.listSortDirection
+      ? normalizeListSortDirection(state.listSortDirection, mode)
+      : mode === "title" && typeof state.tableSortAsc === "boolean"
+        ? state.tableSortAsc ? "asc" : "desc"
+        : defaultListSortDirection(mode);
+    return { mode, direction };
+  }
+
   function visibleCardsSorted() {
     const cards = searchCards(state.data, activeTabFilter(state), state.query);
-    if (parseSearchQuery(state.query).text.trim()) return cards;
-    return cards.sort((a, b) => {
-      if (a.favorite !== b.favorite) return a.favorite ? -1 : 1;
-      return new Date(b.updatedAt) - new Date(a.updatedAt);
-    });
+    return cards.sort((a, b) => compareCardsByListSort(a, b, listSortOptions("updatedAt")));
   }
 
   function selectedEntriesInView() {
     const cards = visibleCardsSorted();
     if (state.viewMode === "table") {
-      return cards
-        .flatMap((card) => sortedItems(card.items).filter((item) => item.type !== "divider").map((item) => ({ card, item })))
-        .sort((a, b) => state.tableSortAsc ? a.card.title.localeCompare(b.card.title, "ko") : b.card.title.localeCompare(a.card.title, "ko"))
+      return buildLineSortUnits(cards, listSortOptions("title"))
+        .flatMap((unit) => unit.items.map((item) => ({ card: unit.card, item })))
         .filter(({ card, item }) => state.selected.has(`${card.id}:${item.id}`));
     }
     return cards.flatMap((card) => selectedItemsForCard(card).map((item) => ({ card, item })));
@@ -60,8 +65,8 @@ export function createSelectionActions({ state, copyText, selectedItemsForCard, 
 
   function groupSelectedInView(groupName) {
     const entries = selectedEntriesInView();
-    if (entries.length < 2) {
-      notify("세트로 묶을 줄을 2개 이상 선택하세요");
+    if (!entries.length) {
+      notify("세트를 지정할 줄을 선택하세요");
       return false;
     }
     const group = String(groupName || "").trim();
@@ -74,6 +79,57 @@ export function createSelectionActions({ state, copyText, selectedItemsForCard, 
     scheduleSave();
     render();
     notify(group ? `${entries.length}줄을 '${group}' 세트로 지정함` : `${entries.length}줄 세트 해제됨`);
+    return true;
+  }
+
+  function startSetAssignment() {
+    const entries = selectedEntriesInView();
+    if (!entries.length) {
+      notify("세트를 지정할 줄을 선택하세요");
+      return false;
+    }
+    const cardIds = new Set(entries.map(({ card }) => card.id));
+    const groups = [...new Set(state.data.cards
+      .filter((card) => cardIds.has(card.id))
+      .flatMap((card) => card.items.map((item) => String(item.group || "").trim()).filter(Boolean)))];
+    const selectedGroups = [...new Set(entries.map(({ item }) => String(item.group || "").trim()))];
+    state.setAssignmentDraft = {
+      group: selectedGroups.length === 1 ? selectedGroups[0] : "",
+      mode: "existing",
+      groups,
+      count: entries.length,
+      cardCount: cardIds.size,
+      mixed: selectedGroups.length > 1
+    };
+    state.activePanel = "set-assignment";
+    render();
+    return true;
+  }
+
+  function updateSetAssignmentDraft(group, mode = "existing") {
+    state.setAssignmentDraft = { ...(state.setAssignmentDraft || {}), group: String(group || ""), mode };
+  }
+
+  function cancelSetAssignment() {
+    state.setAssignmentDraft = null;
+    if (state.activePanel === "set-assignment") state.activePanel = null;
+    render();
+  }
+
+  function confirmSetAssignment() {
+    const draft = state.setAssignmentDraft;
+    if (!draft) return false;
+    if (draft.mode === "new" && !String(draft.group || "").trim()) {
+      notify("새 세트 이름을 입력하세요");
+      document.querySelector("[data-set-new]")?.focus();
+      return false;
+    }
+    const changed = groupSelectedInView(draft.group);
+    if (!changed) return false;
+    state.selected.clear();
+    state.setAssignmentDraft = null;
+    state.activePanel = null;
+    render();
     return true;
   }
 
@@ -240,6 +296,10 @@ export function createSelectionActions({ state, copyText, selectedItemsForCard, 
     copySelectedInView,
     clearSelection,
     groupSelectedInView,
+    startSetAssignment,
+    updateSetAssignmentDraft,
+    cancelSetAssignment,
+    confirmSetAssignment,
     startSelectionMove,
     updateSelectionMoveMode,
     updateSelectionMoveTarget,

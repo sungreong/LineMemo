@@ -1,0 +1,199 @@
+.modal-sheet:has(.edit-card-editor) {
+  width: min(calc(100vw - 32px), 840px);
+}
+
+.edit-card-editor {
+  --panel-pad: var(--space-4);
+}
+
+.edit-card-editor form { gap: var(--space-4); }
+
+.edit-card-editor .editor-meta-grid {
+  grid-template-columns: minmax(150px, 0.38fr) minmax(260px, 1fr);
+  gap: var(--space-3) var(--space-3);
+}
+
+.edit-card-editor .editor-tab-field { grid-column: 1; }
+.edit-card-editor .editor-title-field { grid-column: 2; }
+.edit-card-editor .editor-tags-field,
+.edit-card-editor .tag-preview,
+.edit-card-editor .tag-suggestions { grid-column: 1 / -1; }
+
+.edit-card-editor .editor-line-section {
+  gap: var(--space-2);
+  margin-inline: 0;
+}
+
+.editor-line-head > div:first-child {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.editor-line-head small {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.editor-lines { gap: var(--space-2); }
+
+.editor-line-card {
+  overflow: hidden;
+  border-color: color-mix(in oklch, var(--line), transparent 5%);
+  border-radius: var(--radius-control);
+  background: color-mix(in oklch, var(--surface-2), var(--surface) 28%);
+}
+
+.editor-line-card[open] {
+  border-color: color-mix(in oklch, var(--accent), var(--line) 58%);
+  background: var(--surface);
+}
+
+.editor-line-summary {
+  display: grid;
+  grid-template-columns: 26px minmax(150px, 1fr) auto 18px;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 48px;
+  padding: var(--space-2) var(--space-3);
+  list-style: none;
+  cursor: pointer;
+}
+
+.editor-line-summary::-webkit-details-marker { display: none; }
+.editor-line-summary:hover { background: color-mix(in oklch, var(--accent), var(--surface) 96%); }
+.editor-line-summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+.editor-line-number {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-inset);
+  background: var(--surface-strong);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.editor-line-identity {
+  display: grid;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.editor-line-identity strong,
+.editor-line-identity small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.editor-line-identity strong { color: var(--ink); font-size: 12px; }
+.editor-line-identity small { color: var(--muted); font-size: 10px; font-weight: 600; }
+
+.editor-line-badges {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.editor-line-badges em {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  min-height: 20px;
+  padding: 1px var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  color: var(--muted);
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.editor-line-badges em.is-secret { color: var(--warning); }
+.editor-line-badges .icon { width: 11px; height: 11px; }
+
+.editor-line-chevron { display: inline-grid; place-items: center; color: var(--muted); }
+.editor-line-chevron .icon { width: 14px; height: 14px; transition: transform 150ms var(--ease-out); }
+.editor-line-card[open] .editor-line-chevron .icon { transform: rotate(180deg); }
+
+.editor-line-body {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-top: 1px solid color-mix(in oklch, var(--line), transparent 18%);
+}
+
+.editor-line-value-field { gap: var(--space-1) !important; }
+.editor-line-value-field > span,
+.editor-line-meta-grid label > span { color: var(--ink); font-size: 11px; font-weight: 800; }
+.editor-line-meta-grid label > span small { color: var(--muted); font-size: 9px; font-weight: 600; }
+
+.editor-line-card .edit-line-value {
+  min-height: 104px;
+  max-height: 220px;
+  padding: var(--space-2) var(--space-3);
+  line-height: 1.5;
+}
+
+.editor-line-meta-grid {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) minmax(120px, 1fr) minmax(92px, 0.42fr) minmax(132px, 0.58fr);
+  gap: var(--space-2);
+  align-items: end;
+}
+
+.editor-line-meta-grid label { min-width: 0; }
+.editor-line-meta-grid input,
+.editor-line-meta-grid select { width: 100%; min-height: 32px; }
+
+.editor-line-footer {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 1px;
+}
+
+.editor-line-secret-toggle {
+  display: inline-flex !important;
+  grid-template-columns: none !important;
+  flex-direction: row !important;
+  gap: var(--space-2) !important;
+  align-items: center;
+  min-width: 0;
+  color: var(--muted);
+}
+
+.editor-line-secret-toggle input { width: 15px; min-height: 15px; margin: 0; accent-color: var(--accent); }
+.editor-line-secret-toggle > span { display: grid; line-height: 1.15; }
+.editor-line-secret-toggle strong { color: var(--ink); font-size: 11px; }
+.editor-line-secret-toggle small { color: var(--muted); font-size: 9px; font-weight: 600; }
+
+.editor-line-card .edit-line-controls { display: flex; gap: var(--space-1); }
+.editor-line-card .edit-line-controls button { display: inline-flex; gap: var(--space-1); align-items: center; min-height: 30px; padding-inline: var(--space-2); font-size: 10px; }
+.editor-line-card .edit-line-controls .icon { width: 13px; height: 13px; }
+
+@media (max-width: 760px) {
+  .modal-sheet:has(.edit-card-editor) { width: min(calc(100vw - 16px), 840px); }
+  .edit-card-editor .editor-meta-grid { grid-template-columns: minmax(0, 1fr); }
+  .edit-card-editor .editor-tab-field,
+  .edit-card-editor .editor-title-field { grid-column: 1; }
+  .editor-line-meta-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .editor-line-summary { grid-template-columns: 26px minmax(0, 1fr) auto 18px; }
+  .editor-line-badges em:first-child { display: none; }
+}
+
+@media (max-width: 520px) {
+  .editor-line-badges { display: none; }
+  .editor-line-summary { grid-template-columns: 24px minmax(0, 1fr) 16px; }
+  .editor-line-chevron { grid-column: 3; }
+  .editor-line-meta-grid { grid-template-columns: minmax(0, 1fr); }
+  .editor-line-footer { align-items: stretch; flex-direction: column; }
+  .editor-line-card .edit-line-controls button { flex: 1 1 0; justify-content: center; }
+}
